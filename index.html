@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>SamirsVibecodeGames — Игровой портал</title>
   <style>
     :root {
@@ -301,23 +301,124 @@
       flex-grow: 1;
     }
 
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
     .play-btn {
-      width: 100%;
-      padding: 11px 16px;
+      flex: 1;
+      padding: 11px 14px;
       border-radius: 12px;
       background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
       color: #061018;
       font-weight: 900;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       text-decoration: none;
       text-align: center;
-      display: inline-block;
+      border: none;
+      cursor: pointer;
       transition: opacity 0.2s, transform 0.15s;
     }
 
     .play-btn:hover {
       opacity: 0.92;
       transform: scale(1.01);
+    }
+
+    .ext-btn {
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--card-inner);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 0.92rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s;
+    }
+
+    .ext-btn:hover {
+      border-color: var(--neon-cyan);
+    }
+
+    /* Полноэкранный плеер игр (Fullscreen Overlay) */
+    .player-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      background: #05070c;
+      flex-direction: column;
+    }
+
+    .player-overlay.active {
+      display: flex;
+    }
+
+    .player-bar {
+      height: 50px;
+      padding: 0 14px;
+      background: #0e1320;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .player-game-name {
+      font-weight: 900;
+      font-size: 0.95rem;
+      color: var(--neon-green);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .player-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .p-btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: #182034;
+      color: #f8fafc;
+      font-weight: 800;
+      font-size: 0.82rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .p-btn.fs {
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      color: #061018;
+      border: none;
+    }
+
+    .p-btn.close {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    .player-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
     }
 
     /* FAQ и Правила */
@@ -485,11 +586,11 @@
       <div class="hero-badge">🚀 Официальный портал Гриши Вайбкодера</div>
       <h1>Играй прямо в браузере на <span>SamirsVibecodeGames</span></h1>
       <p>
-        Сборник вайбкод-проектов для своих: 3D-дуэли 1 на 1, серии экспериментальных GTA 6, паркур-башни, раннеры и хардкорные клоны Geometry Dash. Работает на телефоне и ПК без скачивания!
+        Сборник вайбкод-проектов для своих: 3D-дуэли 1 на 1, серии экспериментальных GTA 6, паркур-башни, раннеры и хардкорные клоны Geometry Dash. Работает во весь экран на телефоне и ПК!
       </p>
       <div class="hero-actions">
         <a href="#games" class="btn-primary">🕹️ Выбрать игру</a>
-        <a href="games/duel3d.html" class="btn-primary" style="background: #1b2234; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15); box-shadow: none;">🔫 Сразу в DUEL 3D</a>
+        <button onclick="openGame('DUEL 3D Arena', 'games/duel3d.html')" class="btn-primary" style="background: #1b2234; color: #f8fafc; border: 1px solid rgba(255,255,255,0.15); box-shadow: none;">🔫 Сразу в DUEL 3D</button>
       </div>
     </div>
 
@@ -505,7 +606,7 @@
   <section class="catalog-section" id="games">
     <div class="section-header">
       <h2>🔥 <span>Каталог игр</span></h2>
-      <span style="color: var(--text-muted); font-size: 0.9rem;">Всего игр: 8</span>
+      <span style="color: var(--text-muted); font-size: 0.9rem;">Все игры с режимом Fullscreen ⛶</span>
     </div>
 
     <div class="games-grid">
@@ -522,7 +623,10 @@
             3D-шутер дуэли 1 на 1: Флог-19, Сиа-дак, АВМ с зумом, Лакашников, Дробоган-12 и ножики. Комнаты по коду и таблица лидеров.
           </p>
         </div>
-        <a href="games/duel3d.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('DUEL 3D Arena', 'games/duel3d.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/duel3d.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 2. GTA 6 99999999999 FPS -->
@@ -537,7 +641,10 @@
             Максимально разогнанная версия с запредельным счётчиком кадров — потянет даже на калькуляторе без единого лага.
           </p>
         </div>
-        <a href="games/gta6-fps.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('GTA 6 99999999999 FPS', 'games/gta6-fps.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/gta6-fps.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 3. GTA 6 Open World -->
@@ -552,7 +659,10 @@
             Свободное исследование города, тачки, погони и полный простор для вайбовых покатушек прямо в браузере.
           </p>
         </div>
-        <a href="games/gta6-open-world.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('GTA 6 Open World', 'games/gta6-open-world.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/gta6-open-world.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 4. Tower obbies -->
@@ -567,7 +677,10 @@
             Башня испытаний в духе Roblox: прыгай по платформам, не падай вниз и доберись до самой вершины быстрее друзей.
           </p>
         </div>
-        <a href="games/tower-obbies.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('Tower obbies', 'games/tower-obbies.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/tower-obbies.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 5. Rush 3d -->
@@ -582,7 +695,10 @@
             Первый 3D-проект на HTML! Скоростной заезд с уклонением от препятствий, с которого начинался весь портал.
           </p>
         </div>
-        <a href="games/rush3d.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('Rush 3d', 'games/rush3d.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/rush3d.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 6. GTA 6 Python Port -->
@@ -597,7 +713,10 @@
             Порт питоновской версии GTA 6, перенесённый в веб-формат для запуска одним кликом с любого устройства.
           </p>
         </div>
-        <a href="games/gta6-python.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('GTA 6 Python Port', 'games/gta6-python.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/gta6-python.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 7. ГТА 6 с кансосью и реальной жизней -->
@@ -612,7 +731,10 @@
             Симулятор реальной жизни со встроенной чит-консолью для команд, денег, спавна предметов и экспериментов.
           </p>
         </div>
-        <a href="games/gta6-console-life.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('ГТА 6 с кансосью и реальной жизней', 'games/gta6-console-life.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/gta6-console-life.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
       <!-- 8. Biological Jump -->
@@ -627,11 +749,27 @@
             Хардкорный ритм-платформер в стиле Geometry Dash с биологическим вайбом. Прыгай в такт и не врезайся в шипы!
           </p>
         </div>
-        <a href="games/biological-jump.html" class="play-btn">▶ Играть</a>
+        <div class="card-actions">
+          <button onclick="openGame('Biological Jump', 'games/biological-jump.html')" class="play-btn">▶ Играть (Фуллскрин)</button>
+          <a href="games/biological-jump.html" target="_blank" class="ext-btn" title="Открыть в новой вкладке">↗</a>
+        </div>
       </article>
 
     </div>
   </section>
+
+  <!-- Полноэкранный плеер -->
+  <div class="player-overlay" id="playerOverlay">
+    <div class="player-bar">
+      <div class="player-game-name" id="playerTitle">🎮 Игра</div>
+      <div class="player-controls">
+        <button class="p-btn fs" onclick="toggleRealFullscreen()">⛶ На весь экран</button>
+        <a id="playerDirectLink" href="#" target="_blank" class="p-btn">↗ Вкладка</a>
+        <button class="p-btn close" onclick="closeGame()">✕ Выйти</button>
+      </div>
+    </div>
+    <iframe id="playerFrame" class="player-frame" allowfullscreen allow="fullscreen; autoplay; gamepad"></iframe>
+  </div>
 
   <!-- Секция FAQ и Правил -->
   <section class="info-section" id="faq-rules">
@@ -639,9 +777,9 @@
       <div class="info-title">❓ <span>Частые вопросы (FAQ)</span></div>
 
       <details class="faq-item" open>
-        <summary>Нужно ли скачивать игры или регистрироваться?</summary>
+        <summary>Как развернуть игру полностью на весь экран?</summary>
         <div class="faq-answer">
-          Нет! Все игры работают прямо в браузере на телефоне и компьютере без установки и регистрации. Достаточно выбрать карточку и нажать <b>«Играть»</b>.
+          Нажми <b>«▶ Играть (Фуллскрин)»</b> на карточке игры, а затем нажми зелёную кнопку <b>«⛶ На весь экран»</b> в верхней панели — браузер скроет адресную строку и развернёт игру на 100% дисплея.
         </div>
       </details>
 
@@ -669,7 +807,7 @@
       <details class="faq-item">
         <summary>Игра подлагивает или не реагирует на кнопки — что делать?</summary>
         <div class="faq-answer">
-          На ПК кликни левой кнопкой мыши прямо по экрану игры, чтобы захватить курсор. На смартфоне поверни экран горизонтально и закрой лишние вкладки браузера.
+          На ПК кликни левой кнопкой мыши прямо по экрану игры, чтобы захватить курсор. На смартфоне поверни экран горизонтально и нажми <b>«⛶ На весь экран»</b>.
         </div>
       </details>
     </div>
@@ -766,6 +904,45 @@
   </div>
 
   <script>
+    // Полноэкранный плеер игр
+    function openGame(title, url) {
+      const overlay = document.getElementById("playerOverlay");
+      const frame = document.getElementById("playerFrame");
+      document.getElementById("playerTitle").textContent = "🎮 " + title;
+      document.getElementById("playerDirectLink").href = url;
+      frame.src = url;
+      overlay.classList.add("active");
+      document.body.style.overflow = "hidden";
+      toggleRealFullscreen(true);
+    }
+
+    function toggleRealFullscreen(forceEnter = false) {
+      const overlay = document.getElementById("playerOverlay");
+      if (!document.fullscreenElement) {
+        if (overlay.requestFullscreen) {
+          overlay.requestFullscreen().catch(() => {});
+        } else if (overlay.webkitRequestFullscreen) {
+          overlay.webkitRequestFullscreen();
+        }
+      } else if (!forceEnter) {
+        if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+    }
+
+    function closeGame() {
+      const overlay = document.getElementById("playerOverlay");
+      const frame = document.getElementById("playerFrame");
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      frame.src = "";
+      overlay.classList.remove("active");
+      document.body.style.overflow = "";
+    }
+
+    // Поддержка и предложка игр
     const BOT_TOKEN = "ВСТАВЬ_ТОКЕН_БОТА";
     const CHAT_ID = "ВСТАВЬ_СВОЙ_CHAT_ID";
     let lastSent = 0;
