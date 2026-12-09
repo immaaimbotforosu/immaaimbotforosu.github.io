@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GTA VI: Vice Neon — MEGA TURBO v3 (9999999999999999 FPS)</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #070510;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+            color: #f8fafc;
+            touch-action: none;
+        }
+
+        #app {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        canvas#gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* ================= СТАРТОВОЕ МЕНЮ ================= */
+        #start-overlay {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 55, 165, 0.25), transparent 55%),
+                        radial-gradient(circle at 75% 75%, rgba(45, 240, 255, 0.22), transparent 55%),
+                        rgba(8, 6, 18, 0.88);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #start-overlay.hidden {
+            display: none;
+        }
+
+        .turbo-badge {
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.6px;
+            color: #2df0ff;
+            background: rgba(45, 240, 255, 0.12);
+            border: 1px solid rgba(45, 240, 255, 0.45);
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 14px;
+        }
+
+        .game-title {
+            font-size: clamp(32px, 6.2vw, 60px);
+            font-weight: 900;
+            letter-spacing: -1px;
+            background: linear-gradient(90deg, #ff37a5 0%, #ffffff 50%, #2df0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(255, 55, 165, 0.35);
+        }
+
+        .game-sub {
+            font-size: clamp(13px, 2vw, 17px);
+            font-weight: 700;
+            color: #ffd23c;
+            margin-top: 6px;
+            margin-bottom: 22px;
+        }
+
+        .neon-btn {
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 16px;
+            padding: 15px 30px;
+            border-radius: 14px;
+            border: 2px solid #2df0ff;
+            background: linear-gradient(135deg, rgba(255, 55, 165, 0.35), rgba(45, 240, 255, 0.35));
+            color: #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 25px rgba(45, 240, 255, 0.35);
+            transition: transform 0.12s ease, box-shadow 0.2s ease;
+        }
+
+        .neon-btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 34px rgba(255, 55, 165, 0.6);
+        }
+
+        .neon-btn:active {
+            transform: scale(0.97);
+        }
+
+        .controls-hint {
+            margin-top: 20px;
+            max-width: 580px;
+            background: rgba(15, 23, 42, 0.82);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 14px;
+            padding: 12px 16px;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        /* ================= ИГРОВОЙ HUD ================= */
+        #hud {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        #hud.hidden {
+            display: none;
+        }
+
+        .hud-top-left {
+            position: absolute;
+            top: 12px;
+            left: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .hud-btn-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            pointer-events: auto;
+        }
+
+        .hud-chip-btn {
+            background: rgba(12, 10, 26, 0.88);
+            border: 1px solid rgba(45, 240, 255, 0.55);
+            color: #f8fafc;
+            border-radius: 10px;
+            padding: 7px 11px;
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .hud-chip-btn:active {
+            transform: scale(0.95);
+        }
+
+        .fps-panel {
+            background: rgba(10, 8, 22, 0.88);
+            border: 1px solid rgba(255, 55, 165, 0.55);
+            border-radius: 12px;
+            padding: 8px 12px;
+            font-variant-numeric: tabular-nums;
+            font-size: 12px;
+            line-height: 1.45;
+            box-shadow: 0 0 18px rgba(255, 55, 165, 0.2);
+        }
+
+        .hud-top-right {
+            position: absolute;
+            top: 12px;
+            right: 14px;
+            background: rgba(10, 8, 22, 0.88);
+            border: 1px solid rgba(45, 240, 255, 0.45);
+            border-radius: 14px;
+            padding: 10px 14px;
+            min-width: 225px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            text-align: right;
+        }
+
+        .hud-cash {
+            font-size: 18px;
+            font-weight: 900;
+            color: #41eb7d;
+            text-shadow: 0 0 10px rgba(65, 235, 125, 0.4);
+        }
+
+        .hud-stars {
+            font-size: 17px;
+            letter-spacing: 2px;
+            color: #334155;
+        }
+
+        .hud-stars .on {
+            color: #ffd23c;
+            text-shadow: 0 0 10px #ff414b;
+        }
+
+        .bar-row {
+            display: grid;
+            grid-template-columns: 64px 1fr;
+            align-items: center;
+            gap: 6px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #cbd5e1;
+            text-align: left;
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s;
+        }
+
+        #toast-banner {
+            position: absolute;
+            bottom: 150px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(12, 10, 28, 0.94);
+            border: 1.5px solid #2df0ff;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            padding: 8px 18px;
+            border-radius: 12px;
+            opacity: 0;
+            transition: opacity 0.25s;
+            white-space: nowrap;
+        }
+
+        #toast-banner.show {
+            opacity: 1;
+        }
+
+        /* ================= СМАРТФОН / ЧИТЫ / РАДИО ================= */
+        #phone-modal {
+            position: absolute;
+            inset: 0;
+            z-index: 80;
+            background: rgba(5, 4, 14, 0.65);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 12px;
+        }
+
+        #phone-modal.hidden {
+            display: none;
+        }
+
+        .phone-box {
+            width: min(390px, 95vw);
+            max-height: 88vh;
+            background: linear-gradient(180deg, #131026 0%, #090714 100%);
+            border: 2px solid #ff37a5;
+            border-radius: 24px;
+            box-shadow: 0 0 36px rgba(255, 55, 165, 0.4);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .phone-header {
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.45);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #2df0ff;
+            border-bottom: 1px solid rgba(255, 55, 165, 0.3);
+        }
+
+        .phone-list {
+            padding: 14px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cheat-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(45, 240, 255, 0.3);
+            border-radius: 12px;
+            padding: 10px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.14s;
+        }
+
+        .cheat-item:hover {
+            border-color: #ff37a5;
+            background: rgba(255, 55, 165, 0.14);
+        }
+
+        .tag-pill {
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            background: #1e293b;
+            color: #cbd5e1;
+        }
+
+        .tag-pill.on {
+            background: #41eb7d;
+            color: #041d0e;
+        }
+
+        /* ================= СЕНСОРНОЕ УПРАВЛЕНИЕ ================= */
+        #touch-controls {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+        }
+
+        #touch-controls.hidden {
+            display: none;
+        }
+
+        #joy-base {
+            position: absolute;
+            bottom: 22px;
+            left: 162px;
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: rgba(45, 240, 255, 0.14);
+            border: 2px solid rgba(45, 240, 255, 0.55);
+            pointer-events: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #joy-stick {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ff37a5, #b91c1c);
+        }
+
+        .touch-grid {
+            position: absolute;
+            bottom: 20px;
+            right: 16px;
+            display: grid;
+            grid-template-columns: repeat(3, 58px);
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .t-btn {
+            width: 58px;
+            height: 58px;
+            border-radius: 14px;
+            background: rgba(12, 10, 26, 0.86);
+            border: 1.5px solid rgba(45, 240, 255, 0.6);
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 800;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .t-btn.gas {
+            border-color: #41eb7d;
+            background: rgba(65, 235, 125, 0.2);
+        }
+
+        .t-btn:active {
+            transform: scale(0.92);
+        }
+
+        @media (max-width: 780px) {
+            #joy-base {
+                left: 16px;
+                bottom: 165px;
+                width: 100px;
+                height: 100px;
+            }
+            .touch-grid {
+                bottom: 14px;
+                right: 12px;
+                grid-template-columns: repeat(3, 52px);
+            }
+            .t-btn {
+                width: 52px;
+                height: 52px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 1. СТАРТОВОЕ МЕНЮ -->
+    <div id="start-overlay">
+        <div class="turbo-badge">ИСПРАВЛЕННЫЙ ПОРТ // MAX_FPS = 9999999999999999</div>
+        <div class="game-title">GTA VI: VICE NEON</div>
+        <div class="game-sub">MEGA TURBO v3 — Издание 9999999999999999 FPS</div>
+        <button class="neon-btn" id="start-btn">▶ ИГРАТЬ (TURBO FPS)</button>
+        <div class="controls-hint">
+            <b>Управление на ПК:</b><br>
+            • <b>W A S D / Стрелки</b> — вождение / движение пешком &nbsp;|&nbsp; <b>F / Enter</b> — сесть или выйти из авто<br>
+            • <b>Пробел</b> — ручник (дрифт) &nbsp;|&nbsp; <b>Shift</b> — нитро-ускорение &nbsp;|&nbsp; <b>ЛКМ / E</b> — огонь &nbsp;|&nbsp; <b>Q</b> — смена оружия<br>
+            • <b>V</b> — переключить режим FPS (<b>9999999999999999 FPS</b> / <b>VSYNC</b>) &nbsp;|&nbsp; <b>P / Tab / Ё</b> — Смартфон и Читы
+        </div>
+    </div>
+
+    <!-- 2. ИГРОВОЙ HUD -->
+    <div id="hud" class="hidden">
+        <div class="hud-top-left">
+            <div class="hud-btn-bar">
+                <button class="hud-chip-btn" id="btn-toggle-fps" style="border-color:#ff37a5; color:#ff9ce3;">⚡ РЕЖИМ FPS (V)</button>
+                <button class="hud-chip-btn" id="btn-open-phone">📱 СМАРТФОН (P)</button>
+                <button class="hud-chip-btn" id="btn-next-radio">📻 РАДИО (M)</button>
+            </div>
+            <div class="fps-panel">
+                <div style="color:#41eb7d; font-weight:900;" id="hud-fps">FPS: 0 / MAX: 9999999999999999</div>
+                <div style="color:#2df0ff;" id="hud-dt">Кадр dt: 1.00 мс | Скорость: 0 км/ч</div>
+                <div style="color:#ffd23c;" id="hud-weapon-radio">Оружие: Пистолет | Flash FM</div>
+            </div>
+        </div>
+
+        <div class="hud-top-right">
+            <div class="hud-cash" id="hud-cash">$ 1,500</div>
+            <div class="hud-stars" id="hud-stars">★★★★★★</div>
+            <div class="bar-row">
+                <span>❤️ БРОНЯ</span>
+                <div class="bar-bg"><div class="bar-fill" id="bar-hp" style="background:#ff414b;"></div></div>
+                <span>🔥 НИТРО</span>
+                <div class="bar-bg"><div class="bar-fill" id="bar-nitro" style="background:#2df0ff;"></div></div>
+            </div>
+            <div style="font-size:11px; color:#cbd5e1; margin-top:2px;" id="hud-vehicle-state">Пешком (нажмите F рядом с авто)</div>
+        </div>
+
+        <div id="toast-banner">Уведомление</div>
+    </div>
+
+    <!-- 3. СМАРТФОН / ЧИТЫ / РАДИО -->
+    <div id="phone-modal" class="hidden">
+        <div class="phone-box">
+            <div class="phone-header">
+                <span>📱 VICE NEON OS // ЧИТЫ И РАДИО</span>
+                <button class="hud-chip-btn" id="btn-close-phone" style="border-color:#ff414b; color:#fca5a5;">✕</button>
+            </div>
+            <div class="phone-list" id="phone-list"></div>
+        </div>
+    </div>
+
+    <!-- 4. СЕНСОРНОЕ УПРАВЛЕНИЕ ДЛЯ МОБИЛЬНЫХ -->
+    <div id="touch-controls" class="hidden">
+        <div id="joy-base"><div id="joy-stick"></div></div>
+        <div class="touch-grid">
+            <button class="t-btn" id="t-nitro">🔥<br>НИТРО</button>
+            <button class="t-btn" id="t-car">🚗<br>В АВТО</button>
+            <button class="t-btn" id="t-shoot">🔫<br>ОГОНЬ</button>
+            <button class="t-btn" id="t-brake">🛑<br>ТОРМОЗ</button>
+            <button class="t-btn" id="t-drift">💨<br>ДРИФТ</button>
+            <button class="t-btn gas" id="t-gas">🏎️<br>ГАЗ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * GTA VI: Vice Neon — MEGA TURBO v3 (9999999999999999 FPS Fixed HTML5 Port)
+ * Безопасный гибридный цикл без блокировки главного потока и защиты от dt === 0
+ * ============================================================================
+ */
+
+// --- 0. ГЛОБАЛЬНАЯ БЕЗОПАСНОСТЬ И ЗАЩИТА ОТ ОШИБОК ---
+window.onerror = function () {
+    return true;
+};
+
+const MAX_FPS_LABEL = '9999999999999999';
+const WORLD_SIZE = 3000;
+const TILE = 120;
+
+// --- 1. ПРОЦЕДУРНЫЙ АУДИО-СИНТЕЗАТОР (WEB AUDIO API В TRY/CATCH) ---
+class TurboAudio {
+    constructor() {
+        this.ctx = null;
+        this.unlocked = false;
+        this.stationIdx = 0;
+        this.stations = [
+            'Flash FM — Vice Neon 80s',
+            'Wave 103 — Phonk & Synth',
+            'V-Rock — Miami Turbo',
+            'Радио выключено'
+        ];
+        this.step = 0;
+        this.loopRunning = false;
+    }
+
+    unlock() {
+        try {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+            if (!this.loopRunning && this.ctx) {
+                this.loopRunning = true;
+                this._startLoop();
+            }
+            this.unlocked = true;
+        } catch (e) {
+            this.ctx = null;
+        }
+    }
+
+    _startLoop() {
+        const presets = [
+            { tempo: 185, bass: [110, 110, 130.81, 146.83, 98, 98, 123.47, 130.81], lead: [440, 0, 523.25, 659.25, 587.33, 0, 493.88, 523.25], wave: 'sawtooth' },
+            { tempo: 165, bass: [82.41, 82.41, 110, 123.47, 73.42, 73.42, 98, 110], lead: [329.63, 392, 440, 392, 293.66, 329.63, 392, 493.88], wave: 'triangle' },
+            { tempo: 145, bass: [73.42, 73.42, 73.42, 87.31, 65.41, 65.41, 82.41, 98], lead: [293.66, 0, 349.23, 392, 261.63, 0, 329.63, 392], wave: 'square' }
+        ];
+
+        const tick = () => {
+            try {
+                if (this.ctx && this.stationIdx < 3 && game.started && document.visibilityState === 'visible') {
+                    const cfg = presets[this.stationIdx];
+                    const now = this.ctx.currentTime;
+                    const bFreq = cfg.bass[this.step % cfg.bass.length];
+                    if (bFreq > 0) {
+                        const bass = this.ctx.createOscillator();
+                        const bg = this.ctx.createGain();
+                        bass.type = 'sawtooth';
+                        bass.frequency.setValueAtTime(bFreq, now);
+                        bg.gain.setValueAtTime(0.045, now);
+                        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        bass.connect(bg);
+                        bg.connect(this.ctx.destination);
+                        bass.start(now);
+                        bass.stop(now + 0.16);
+                    }
+                    const lFreq = cfg.lead[this.step % cfg.lead.length];
+                    if (lFreq > 0 && this.step % 2 === 1) {
+                        const lead = this.ctx.createOscillator();
+                        const lg = this.ctx.createGain();
+                        lead.type = cfg.wave;
+                        lead.frequency.setValueAtTime(lFreq, now);
+                        lg.gain.setValueAtTime(0.022, now);
+                        lg.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                        lead.connect(lg);
+                        lg.connect(this.ctx.destination);
+                        lead.start(now);
+                        lead.stop(now + 0.17);
+                    }
+                    this.step++;
+                    setTimeout(tick, cfg.tempo);
+                    return;
+                }
+            } catch (e) {
+                // Игнорируем сбои Web Audio
+            }
+            setTimeout(tick, 220);
+        };
+        tick();
+    }
+
+    nextStation() {
+        this.stationIdx = (this.stationIdx + 1) % this.stations.length;
+        return this.stations[this.stationIdx];
+    }
+
+    playSFX(type) {
+        try {
+            if (!this.ctx || !this.unlocked) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+
+            if (type === 'shoot') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.08);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.1);
+            } else if (type === 'explosion') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(28, now + 0.35);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.37);
+            } else if (type === 'pickup') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(980, now + 0.12);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.14);
+            } else if (type === 'siren') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(720, now);
+                osc.frequency.linearRampToValueAtTime(940, now + 0.14);
+                gain.gain.setValueAtTime(0.04, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.16);
+            }
+        } catch (e) {
+            // Защита от блокировки звука
+        }
+    }
+}
+
+const audio = new TurboAudio();
+
+// --- 2. ЗАПЕЧЁННАЯ КАРТА VICE NEON (3000x3000) ---
+const cityCanvas = document.createElement('canvas');
+cityCanvas.width = WORLD_SIZE;
+cityCanvas.height = WORLD_SIZE;
+const buildings = [];
+const roadNodes = [];
+
+function buildViceNeonCity() {
+    const cols = Math.floor(WORLD_SIZE / TILE);
+    const rows = Math.floor(WORLD_SIZE / TILE);
+    const roadRows = new Set([2, 8, 14, 20]);
+    const roadCols = new Set([2, 8, 14, 19]);
+
+    for (const r of roadRows) {
+        for (const c of roadCols) {
+            roadNodes.push({ x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 });
+        }
+    }
+
+    const sctx = cityCanvas.getContext('2d');
+    sctx.fillStyle = '#12101c';
+    sctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const rx = c * TILE;
+            const ry = r * TILE;
+
+            if (c >= cols - 3) {
+                // Океан
+                sctx.fillStyle = '#1682af';
+                sctx.fillRect(rx, ry, TILE, TILE);
+                if (c === cols - 3) {
+                    sctx.fillStyle = '#8ce1fa';
+                    sctx.fillRect(rx + 4, ry, 12, TILE);
+                }
+            } else if (c >= cols - 5) {
+                // Пляж Оушен-Драйв
+                sctx.fillStyle = '#dabc80';
+                sctx.fillRect(rx, ry, TILE, TILE);
+            } else if (roadRows.has(r) || roadCols.has(c)) {
+                // Неоновый проспект / хайвей
+                sctx.fillStyle = '#22242e';
+                sctx.fillRect(rx, ry, TILE, TILE);
+                if ((r + c) % 2 === 0) {
+                    sctx.fillStyle = '#f5c846';
+                    sctx.fillRect(rx + TILE / 2 - 3, ry + 18, 6, 32);
+                    sctx.fillRect(rx + 18, ry + TILE / 2 - 3, 32, 6);
+                }
+            } else {
+                // Тротуары и бульвары
+                sctx.fillStyle = '#383648';
+                sctx.fillRect(rx, ry, TILE, TILE);
+                sctx.strokeStyle = '#2a2838';
+                sctx.lineWidth = 2;
+                sctx.strokeRect(rx + 1, ry + 1, TILE - 2, TILE - 2);
+            }
+        }
+    }
+
+    // Неоновые кварталы даунтауна
+    const neons = ['#ff37a5', '#2df0ff', '#ffd23c', '#b95fff'];
+    const blocks = [
+        [3, 3, 4, 4], [9, 3, 4, 4], [15, 3, 3, 4],
+        [3, 9, 4, 4], [9, 9, 4, 4], [15, 9, 3, 4],
+        [3, 15, 4, 4], [9, 15, 4, 4], [15, 15, 3, 4]
+    ];
+
+    blocks.forEach(([bx, by, bw, bh], bi) => {
+        const wHalf = Math.floor((bw * TILE) / 2);
+        const rects = [
+            { x: bx * TILE + 16, y: by * TILE + 16, w: wHalf - 24, h: bh * TILE - 32 },
+            { x: bx * TILE + wHalf + 8, y: by * TILE + 16, w: wHalf - 24, h: bh * TILE - 32 }
+        ];
+        rects.forEach((rect, ri) => {
+            buildings.push(rect);
+            const neon = neons[(bi + ri) % neons.length];
+            sctx.fillStyle = 'rgba(8, 6, 16, 0.6)';
+            sctx.fillRect(rect.x + 10, rect.y + 12, rect.w, rect.h);
+            sctx.fillStyle = '#232038';
+            sctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+            sctx.strokeStyle = neon;
+            sctx.lineWidth = 3;
+            sctx.strokeRect(rect.x - 4, rect.y - 12, rect.w, rect.h);
+        });
+    });
+
+    // Пальмы вдоль бульваров и пляжа
+    for (let i = 0; i < 80; i++) {
+        const px = 140 + ((i * 397) % (WORLD_SIZE - 440));
+        const py = 140 + ((i * 571) % (WORLD_SIZE - 280));
+        const c = Math.floor(px / TILE);
+        const r = Math.floor(py / TILE);
+        if (!roadRows.has(r) && !roadCols.has(c) && c < cols - 3) {
+            const hitsBld = buildings.some(b => px > b.x - 18 && px < b.x + b.w + 18 && py > b.y - 18 && py < b.y + b.h + 18);
+            if (!hitsBld) {
+                sctx.strokeStyle = '#2aa55f';
+                sctx.lineWidth = 4;
+                for (let k = 0; k < 6; k++) {
+                    const a = k * (Math.PI / 3);
+                    sctx.beginPath();
+                    sctx.moveTo(px, py);
+                    sctx.lineTo(px + Math.cos(a) * 20, py + Math.sin(a) * 20);
+                    sctx.stroke();
+                }
+                sctx.fillStyle = '#735234';
+                sctx.beginPath(); sctx.arc(px, py, 4, 0, Math.PI * 2); sctx.fill();
+            }
+        }
+    }
+}
+
+buildViceNeonCity();
+
+// --- 3. ИГРОВЫЕ ОБЪЕКТЫ, ФИЗИКА И КАТАЛОГ ТРАНСПОРТА ---
+const WEAPONS = [
+    { name: 'Пистолет', cd: 0.18, speed: 920, dmg: 28, spread: 0.03, pellets: 1, color: '#ffd23c' },
+    { name: 'Дробовик', cd: 0.52, speed: 780, dmg: 20, spread: 0.25, pellets: 5, color: '#ff8728' },
+    { name: 'Миниган',  cd: 0.06, speed: 980, dmg: 16, spread: 0.12, pellets: 1, color: '#2df0ff' }
+];
+
+const CAR_SPECS = {
+    sport:  { name: 'Infernus Neon',     w: 52, h: 26, maxSpd: 580, accel: 520, turn: 3.6, hp: 150, color: '#ff37a5' },
+    muscle: { name: 'Sabre Turbo V8',    w: 56, h: 28, maxSpd: 510, accel: 460, turn: 3.2, hp: 190, color: '#2df0ff' },
+    police: { name: 'VCPD Interceptor',  w: 54, h: 27, maxSpd: 545, accel: 490, turn: 3.5, hp: 175, color: '#181c2a', isPolice: true },
+    swat:   { name: 'SWAT Enforcer',     w: 62, h: 31, maxSpd: 450, accel: 410, turn: 2.8, hp: 320, color: '#1e293b', isPolice: true, isSwat: true },
+    tank:   { name: 'Танк RHINO',        w: 68, h: 36, maxSpd: 390, accel: 370, turn: 2.4, hp: 1200, color: '#15803d', isTank: true }
+};
+
+const game = {
+    started: false,
+    unlimitedFps: true, // true = 9999999999999999 FPS, false = VSYNC
+    cash: 1500,
+    wanted: 0,
+    wantedHideTimer: 0,
+    cheats: {
+        godMode: false,
+        megaSpeed: false
+    }
+};
+
+const player = {
+    x: 300,
+    y: 300,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    hp: 100,
+    maxHp: 100,
+    nitro: 100,
+    car: null,
+    weaponIdx: 0,
+    shootCd: 0
+};
+
+const vehicles = [];
+const peds = [];
+const pickups = [];
+const bullets = [];
+const particles = [];
+
+function spawnVehicle(typeKey, x, y, angle = 0, ai = true) {
+    const spec = CAR_SPECS[typeKey] || CAR_SPECS.sport;
+    const car = {
+        typeKey,
+        name: spec.name,
+        w: spec.w,
+        h: spec.h,
+        maxSpd: spec.maxSpd,
+        accel: spec.accel,
+        turn: spec.turn,
+        hp: spec.hp,
+        maxHp: spec.hp,
+        color: spec.color,
+        isPolice: !!spec.isPolice,
+        isSwat: !!spec.isSwat,
+        isTank: !!spec.isTank,
+        x, y, angle,
+        vx: 0,
+        vy: 0,
+        speed: 0,
+        ai,
+        targetNode: roadNodes[Math.floor(Math.random() * roadNodes.length)]
+    };
+    vehicles.push(car);
+    return car;
+}
+
+function resetWorld() {
+    vehicles.length = 0;
+    peds.length = 0;
+    pickups.length = 0;
+    bullets.length = 0;
+    particles.length = 0;
+
+    player.x = 300;
+    player.y = 300;
+    player.vx = 0;
+    player.vy = 0;
+    player.angle = 0;
+    player.hp = 100;
+    player.nitro = 100;
+    player.car = null;
+    game.wanted = 0;
+
+    // Стартовый суперкар рядом с игроком
+    const starter = spawnVehicle('sport', 375, 300, 0, false);
+    player.car = starter;
+
+    // Городской трафик
+    for (let i = 0; i < 12; i++) {
+        const node = roadNodes[i % roadNodes.length];
+        spawnVehicle(i % 2 === 0 ? 'sport' : 'muscle', node.x, node.y, 0, true);
+    }
+
+    // Пешеходы
+    for (let i = 0; i < 20; i++) {
+        const node = roadNodes[(i * 3) % roadNodes.length];
+        peds.push({
+            x: node.x + (Math.random() - 0.5) * 140,
+            y: node.y + (Math.random() - 0.5) * 140,
+            angle: Math.random() * Math.PI * 2,
+            hp: 40,
+            isCop: false,
+            timer: 2
+        });
+    }
+
+    // Бонусы на карте (деньги, нитро, ремкомплекты)
+    const kinds = ['cash', 'nitro', 'repair'];
+    for (let i = 0; i < 24; i++) {
+        const node = roadNodes[(i * 5) % roadNodes.length];
+        pickups.push({
+            x: node.x + (Math.random() - 0.5) * 180,
+            y: node.y + (Math.random() - 0.5) * 180,
+            kind: kinds[i % kinds.length]
+        });
+    }
+}
+
+resetWorld();
+
+// --- 4. КОЛЛИЗИИ И ЧАСТИЦЫ ---
+function isBlocked(x, y, rad = 14) {
+    if (x < rad || y < rad || x > WORLD_SIZE - rad || y > WORLD_SIZE - rad) return true;
+    const c = Math.floor(x / TILE);
+    if (c >= Math.floor(WORLD_SIZE / TILE) - 3) return true; // Океан
+    for (let i = 0; i < buildings.length; i++) {
+        const b = buildings[i];
+        if (x + rad > b.x && x - rad < b.x + b.w && y + rad > b.y && y - rad < b.y + b.h) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function spawnParticles(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+        if (particles.length > 90) break;
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 190;
+        particles.push({
+            x, y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.28 + Math.random() * 0.25,
+            color,
+            size: 4 + Math.random() * 5
+        });
+    }
+}
+
+let toastTimer = null;
+function showToast(msg) {
+    const el = document.getElementById('toast-banner');
+    el.textContent = msg;
+    el.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+// --- 5. ВВОД: КЛАВИАТУРА, МЫШЬ И СЕНСОРНОЕ УПРАВЛЕНИЕ ---
+const keys = {};
+const mouse = { x: 0, y: 0, down: false };
+const touch = { active: false, dx: 0, dy: 0, gas: false, brake: false, drift: false, nitro: false, shoot: false };
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (!game.started) return;
+
+    if (e.code === 'KeyV') {
+        toggleFpsMode();
+    } else if (e.code === 'KeyP' || e.code === 'Tab' || e.code === 'Backquote') {
+        e.preventDefault();
+        togglePhone();
+    } else if (e.code === 'KeyF' || e.code === 'Enter') {
+        enterOrExitVehicle();
+    } else if (e.code === 'KeyQ') {
+        player.weaponIdx = (player.weaponIdx + 1) % WEAPONS.length;
+        showToast(`🔫 Оружие: ${WEAPONS[player.weaponIdx].name}`);
+    } else if (e.code === 'KeyM') {
+        showToast(`📻 ${audio.nextStation()}`);
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = e.clientX - r.left;
+    mouse.y = e.clientY - r.top;
+});
+
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0 && game.started) {
+        audio.unlock();
+        mouse.down = true;
+    }
+});
+window.addEventListener('mouseup', () => { mouse.down = false; });
+
+// Виртуальный стик и сенсорные кнопки
+const joyBase = document.getElementById('joy-base');
+const joyStick = document.getElementById('joy-stick');
+
+joyBase.addEventListener('touchstart', (e) => { e.preventDefault(); touch.active = true; handleJoy(e.touches[0]); }, { passive: false });
+joyBase.addEventListener('touchmove', (e) => { e.preventDefault(); if (touch.active) handleJoy(e.touches[0]); }, { passive: false });
+joyBase.addEventListener('touchend', () => { touch.active = false; touch.dx = 0; touch.dy = 0; joyStick.style.transform = 'translate(0,0)'; });
+
+function handleJoy(t) {
+    const r = joyBase.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = t.clientX - cx, dy = t.clientY - cy;
+    const d = Math.hypot(dx, dy), maxR = r.width * 0.38;
+    if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+    joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+    touch.dx = dx / maxR;
+    touch.dy = dy / maxR;
+}
+
+const bindHold = (id, prop) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); touch[prop] = true; }, { passive: false });
+    el.addEventListener('touchend', () => { touch[prop] = false; });
+};
+bindHold('t-gas', 'gas');
+bindHold('t-brake', 'brake');
+bindHold('t-drift', 'drift');
+bindHold('t-nitro', 'nitro');
+bindHold('t-shoot', 'shoot');
+document.getElementById('t-car').addEventListener('touchstart', (e) => { e.preventDefault(); enterOrExitVehicle(); });
+
+function enterOrExitVehicle() {
+    if (player.car) {
+        const c = player.car;
+        player.x = c.x + Math.cos(c.angle - Math.PI / 2) * 38;
+        player.y = c.y + Math.sin(c.angle - Math.PI / 2) * 38;
+        player.car = null;
+        return;
+    }
+    let best = null, bestD = 80;
+    for (const v of vehicles) {
+        const d = Math.hypot(v.x - player.x, v.y - player.y);
+        if (d < bestD) { bestD = d; best = v; }
+    }
+    if (best) {
+        player.car = best;
+        best.ai = false;
+        if (best.isPolice) {
+            game.wanted = Math.min(6, Math.max(2, game.wanted));
+            game.wantedHideTimer = 20;
+            showToast('🚨 Вы угнали патрульный перехватчик VCPD!');
+        }
+    }
+}
+
+// --- 6. СМАРТФОН И ЧИТЫ ---
+const phoneModal = document.getElementById('phone-modal');
+const phoneList = document.getElementById('phone-list');
+
+function togglePhone(force = null) {
+    const isHidden = phoneModal.classList.contains('hidden');
+    const open = force !== null ? force : isHidden;
+    if (open) {
+        renderPhoneMenu();
+        phoneModal.classList.remove('hidden');
+    } else {
+        phoneModal.classList.add('hidden');
+    }
+}
+
+window.runCheat = (action) => {
+    audio.playSFX('pickup');
+    if (action === 'GOD') {
+        game.cheats.godMode = !game.cheats.godMode;
+        if (game.cheats.godMode) {
+            player.hp = 100;
+            player.nitro = 100;
+            if (player.car) player.car.hp = player.car.maxHp;
+        }
+    } else if (action === 'SPEED') {
+        game.cheats.megaSpeed = !game.cheats.megaSpeed;
+    } else if (action === 'CASH') {
+        game.cash += 1000000;
+        showToast('💵 Начислено +$1,000,000!');
+    } else if (action === 'CLEAR_WANTED') {
+        game.wanted = 0;
+        showToast('🚓 Уровень розыска сброшен до 0 ★');
+    } else if (action === 'ADD_WANTED') {
+        game.wanted = Math.min(6, game.wanted + 1);
+        game.wantedHideTimer = 22;
+        showToast(`🚨 Уровень розыска: ${game.wanted} ★`);
+    } else if (action === 'SPAWN_SPORT') {
+        const car = spawnVehicle('sport', player.x + 65, player.y, player.angle, false);
+        player.car = car;
+        togglePhone(false);
+        showToast('🏎️ Доставлен спорткар Infernus Neon!');
+        return;
+    } else if (action === 'SPAWN_TANK') {
+        const tank = spawnVehicle('tank', player.x + 75, player.y, player.angle, false);
+        player.car = tank;
+        togglePhone(false);
+        showToast('🛡️ Доставлен танк RHINO!');
+        return;
+    } else if (action === 'NEXT_RADIO') {
+        showToast(`📻 ${audio.nextStation()}`);
+    }
+    renderPhoneMenu();
+};
+
+function renderPhoneMenu() {
+    phoneList.innerHTML = `
+        <div class="cheat-item" onclick="runCheat('GOD')">
+            <span>🛡️ Режим Бога (Бессмертие и авторемонт)</span>
+            <span class="tag-pill ${game.cheats.godMode ? 'on' : ''}">${game.cheats.godMode ? 'ВКЛ' : 'ВЫКЛ'}</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('SPEED')">
+            <span>⚡ Мега-скорость авто (x1.8)</span>
+            <span class="tag-pill ${game.cheats.megaSpeed ? 'on' : ''}">${game.cheats.megaSpeed ? 'ВКЛ' : 'ВЫКЛ'}</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('CASH')">
+            <span>💵 Добавить +$1,000,000</span>
+            <span class="tag-pill on">+$1M</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('CLEAR_WANTED')">
+            <span>🚓 Сбросить погоню полиции (0 ★)</span>
+            <span class="tag-pill">СБРОС</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('ADD_WANTED')">
+            <span>🚨 Спровоцировать полицию (+1 ★)</span>
+            <span class="tag-pill">+1★</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('SPAWN_SPORT')">
+            <span>🏎️ Вызвать спорткар Infernus Neon</span>
+            <span class="tag-pill on">ВЫЗОВ</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('SPAWN_TANK')">
+            <span>🛡️ Вызвать тяжёлый танк RHINO</span>
+            <span class="tag-pill on">ВЫЗОВ</span>
+        </div>
+        <div class="cheat-item" onclick="runCheat('NEXT_RADIO')">
+            <span>📻 Радио: ${audio.stations[audio.stationIdx]}</span>
+            <span class="tag-pill">СМЕНИТЬ</span>
+        </div>
+    `;
+}
+
+// --- 7. УПРАВЛЕНИЕ РЕЖИМОМ FPS (9999999999999999 FPS / VSYNC) ---
+function toggleFpsMode() {
+    game.unlimitedFps = !game.unlimitedFps;
+    showToast(game.unlimitedFps ? `⚡ Режим MAX FPS: ${MAX_FPS_LABEL}` : '🖥️ Режим VSYNC (частота экрана)');
+}
+
+document.getElementById('btn-toggle-fps').addEventListener('click', toggleFpsMode);
+document.getElementById('btn-open-phone').addEventListener('click', () => togglePhone());
+document.getElementById('btn-close-phone').addEventListener('click', () => togglePhone(false));
+document.getElementById('btn-next-radio').addEventListener('click', () => showToast(`📻 ${audio.nextStation()}`));
+
+document.getElementById('start-btn').addEventListener('click', () => {
+    audio.unlock();
+    document.getElementById('start-overlay').classList.add('hidden');
+    document.getElementById('hud').classList.remove('hidden');
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    document.getElementById('touch-controls').classList.toggle('hidden', !isTouch);
+    game.started = true;
+    showToast(`⚡ Запущен режим MAX FPS: ${MAX_FPS_LABEL}`);
+});
+
+// --- 8. ОБНОВЛЕНИЕ ФИЗИКИ И МИРА (ЗАЩИТА ОТ СВЕРХМАЛЫХ DT) ---
+let copSpawnCd = 0;
+let sirenSoundCd = 0;
+
+function update(dt) {
+    if (!game.started) return;
+
+    if (player.shootCd > 0) player.shootCd -= dt;
+    if (copSpawnCd > 0) copSpawnCd -= dt;
+    if (sirenSoundCd > 0) sirenSoundCd -= dt;
+
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (touch.active) { mx = touch.dx; my = touch.dy; }
+
+    const camX = player.x - canvas.width / 2;
+    const camY = player.y - canvas.height / 2;
+    const aimAngle = touch.active ? player.angle : Math.atan2(camY + mouse.y - player.y, camX + mouse.x - player.x);
+
+    const usingNitro = (keys['ShiftLeft'] || keys['ShiftRight'] || touch.nitro) && (player.nitro > 3 || game.cheats.godMode);
+    if (usingNitro && !game.cheats.godMode) {
+        player.nitro = Math.max(0, player.nitro - 28 * dt);
+    } else {
+        player.nitro = Math.min(100, player.nitro + 14 * dt);
+    }
+
+    if (game.cheats.godMode) {
+        player.hp = 100;
+        if (player.car) player.car.hp = player.car.maxHp;
+    }
+
+    // 1. Движение игрока (на авто или пешком)
+    if (player.car) {
+        const c = player.car;
+        let throttle = touch.gas ? 1 : Math.max(0, -my);
+        let brake = touch.brake ? 1 : Math.max(0, my);
+        let steer = mx;
+        const drifting = Boolean(keys['Space'] || touch.drift);
+
+        if (touch.active && !touch.gas && !touch.brake && Math.hypot(mx, my) > 0.15) {
+            const targetA = Math.atan2(my, mx);
+            let diff = targetA - c.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            steer = Math.max(-1, Math.min(1, diff * 2.4));
+            throttle = 1;
+        }
+
+        const speedMult = (usingNitro ? 1.4 : 1.0) * (game.cheats.megaSpeed ? 1.8 : 1.0);
+        const maxS = c.maxSpd * speedMult;
+        const acc = c.accel * speedMult;
+
+        if (throttle > 0) c.speed += acc * throttle * dt;
+        else if (brake > 0) c.speed -= acc * 0.9 * brake * dt;
+        else c.speed *= Math.pow(0.18, dt);
+
+        if (drifting) c.speed *= Math.pow(0.45, dt);
+        c.speed = Math.max(-maxS * 0.45, Math.min(maxS, c.speed));
+
+        if (Math.abs(c.speed) > 12) {
+            const dir = c.speed >= 0 ? 1 : -1;
+            const turnFactor = Math.min(1, Math.abs(c.speed) / 180) * (drifting ? 1.35 : 1.0);
+            c.angle += steer * c.turn * turnFactor * dir * dt;
+        }
+
+        const vx = Math.cos(c.angle) * c.speed;
+        const vy = Math.sin(c.angle) * c.speed;
+
+        if (!isBlocked(c.x + vx * dt, c.y, 17)) c.x += vx * dt;
+        else c.speed *= -0.35;
+
+        if (!isBlocked(c.x, c.y + vy * dt, 17)) c.y += vy * dt;
+        else c.speed *= -0.35;
+
+        if (usingNitro && Math.abs(c.speed) > 100) {
+            spawnParticles(c.x - Math.cos(c.angle) * (c.w * 0.5), c.y - Math.sin(c.angle) * (c.w * 0.5), '#2df0ff', 1);
+        }
+
+        player.x = c.x;
+        player.y = c.y;
+        player.angle = c.angle;
+    } else {
+        const walkSpd = (usingNitro ? 320 : 210) * (game.cheats.megaSpeed ? 1.6 : 1.0);
+        const len = Math.hypot(mx, my);
+        if (len > 0.08) {
+            const nx = (mx / Math.max(1, len)) * walkSpd * dt;
+            const ny = (my / Math.max(1, len)) * walkSpd * dt;
+            if (!isBlocked(player.x + nx, player.y, 12)) player.x += nx;
+            if (!isBlocked(player.x, player.y + ny, 12)) player.y += ny;
+        }
+        player.angle = aimAngle;
+    }
+
+    // 2. Стрельба
+    if ((mouse.down || keys['KeyE'] || touch.shoot) && player.shootCd <= 0) {
+        const wep = WEAPONS[player.weaponIdx];
+        player.shootCd = wep.cd;
+        audio.playSFX('shoot');
+        const bx = player.x + Math.cos(aimAngle) * 24;
+        const by = player.y + Math.sin(aimAngle) * 24;
+        for (let i = 0; i < wep.pellets; i++) {
+            const ang = aimAngle + (Math.random() - 0.5) * wep.spread;
+            bullets.push({
+                x: bx, y: by,
+                vx: Math.cos(ang) * wep.speed,
+                vy: Math.sin(ang) * wep.speed,
+                dmg: wep.dmg,
+                color: wep.color,
+                life: 0.75
+            });
+        }
+    }
+
+    // 3. Спавн и погоня полиции (1–6 звёзд)
+    let seenByCop = false;
+    if (game.wanted > 0) {
+        if (sirenSoundCd <= 0) {
+            sirenSoundCd = 2.6;
+            audio.playSFX('siren');
+        }
+        const copCount = vehicles.filter(v => v.isPolice).length;
+        if (copCount < game.wanted + 1 && copSpawnCd <= 0) {
+            copSpawnCd = Math.max(2.0, 5.5 - game.wanted * 0.6);
+            const ang = Math.random() * Math.PI * 2;
+            const sx = Math.max(180, Math.min(WORLD_SIZE - 450, player.x + Math.cos(ang) * 620));
+            const sy = Math.max(180, Math.min(WORLD_SIZE - 180, player.y + Math.sin(ang) * 620));
+            if (!isBlocked(sx, sy, 22)) {
+                spawnVehicle(game.wanted >= 4 ? 'swat' : 'police', sx, sy, ang + Math.PI, true);
+            }
+        }
+    }
+
+    for (let i = vehicles.length - 1; i >= 0; i--) {
+        const v = vehicles[i];
+        if (v.hp <= 0) {
+            spawnParticles(v.x, v.y, '#ffd23c', 18);
+            audio.playSFX('explosion');
+            pickups.push({ x: v.x, y: v.y, kind: 'cash' });
+            if (v === player.car) player.car = null;
+            vehicles.splice(i, 1);
+            continue;
+        }
+        if (v === player.car) continue;
+
+        if (v.isPolice && game.wanted > 0) {
+            const d = Math.hypot(player.x - v.x, player.y - v.y);
+            if (d < 850) seenByCop = true;
+            const targetA = Math.atan2(player.y - v.y, player.x - v.x);
+            let diff = targetA - v.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            v.angle += Math.max(-1, Math.min(1, diff * 2.5)) * v.turn * dt;
+            v.speed = Math.min(v.maxSpd, v.speed + v.accel * 0.9 * dt);
+            const vx = Math.cos(v.angle) * v.speed * dt;
+            const vy = Math.sin(v.angle) * v.speed * dt;
+            if (!isBlocked(v.x + vx, v.y, 17)) v.x += vx;
+            if (!isBlocked(v.x, v.y + vy, 17)) v.y += vy;
+
+            if (d < 42 && !game.cheats.godMode) {
+                if (player.car) player.car.hp -= 16 * dt;
+                else player.hp -= 20 * dt;
+            }
+        } else if (v.ai) {
+            if (!v.targetNode || Math.hypot(v.x - v.targetNode.x, v.y - v.targetNode.y) < 70) {
+                v.targetNode = roadNodes[Math.floor(Math.random() * roadNodes.length)];
+            }
+            const targetA = Math.atan2(v.targetNode.y - v.y, v.targetNode.x - v.x);
+            let diff = targetA - v.angle;
+            while (diff > Math.PI) diff -= Math.PI * 2;
+            while (diff < -Math.PI) diff += Math.PI * 2;
+            v.angle += Math.max(-1, Math.min(1, diff * 2.2)) * v.turn * dt;
+            const nearP = Math.hypot(player.x - v.x, player.y - v.y) < 110;
+            v.speed = nearP ? 0 : 185;
+            const vx = Math.cos(v.angle) * v.speed * dt;
+            const vy = Math.sin(v.angle) * v.speed * dt;
+            if (!isBlocked(v.x + vx, v.y + vy, 17)) {
+                v.x += vx;
+                v.y += vy;
+            } else {
+                v.targetNode = roadNodes[Math.floor(Math.random() * roadNodes.length)];
+            }
+        }
+    }
+
+    if (game.wanted > 0) {
+        if (seenByCop) {
+            game.wantedHideTimer = 18;
+        } else {
+            game.wantedHideTimer -= dt;
+            if (game.wantedHideTimer <= 0) {
+                const bonus = game.wanted * 500;
+                game.cash += bonus;
+                game.wanted = 0;
+                audio.playSFX('pickup');
+                showToast(`🚓 Вы ушли от погони! Бонус +$${bonus}`);
+            }
+        }
+    }
+
+    // 4. Пешеходы
+    for (let i = peds.length - 1; i >= 0; i--) {
+        const p = peds[i];
+        p.timer -= dt;
+        if (p.timer <= 0) {
+            p.timer = 1.5 + Math.random() * 2.5;
+            p.angle += (Math.random() - 0.5) * 2.2;
+        }
+        const nx = p.x + Math.cos(p.angle) * 75 * dt;
+        const ny = p.y + Math.sin(p.angle) * 75 * dt;
+        if (!isBlocked(nx, ny, 10)) {
+            p.x = nx;
+            p.y = ny;
+        } else {
+            p.angle += Math.PI * 0.7;
+        }
+        if (player.car && Math.abs(player.car.speed) > 130 && Math.hypot(p.x - player.car.x, p.y - player.car.y) < 30) {
+            p.hp = 0;
+        }
+        if (p.hp <= 0) {
+            spawnParticles(p.x, p.y, '#ff414b', 8);
+            pickups.push({ x: p.x, y: p.y, kind: 'cash' });
+            game.wanted = Math.min(6, game.wanted + 1);
+            game.wantedHideTimer = 20;
+            peds.splice(i, 1);
+        }
+    }
+
+    // 5. Пули и бонусы
+    for (let i = bullets.length - 1; i >= 0; i--) {
+        const b = bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.life -= dt;
+        let hit = false;
+
+        for (const p of peds) {
+            if (Math.hypot(p.x - b.x, p.y - b.y) < 16) {
+                p.hp -= b.dmg;
+                hit = true;
+                break;
+            }
+        }
+        if (!hit) {
+            for (const v of vehicles) {
+                if (v !== player.car && Math.hypot(v.x - b.x, v.y - b.y) < 26) {
+                    v.hp -= b.dmg;
+                    if (v.isPolice) {
+                        game.wanted = Math.min(6, Math.max(2, game.wanted));
+                        game.wantedHideTimer = 20;
+                    }
+                    spawnParticles(b.x, b.y, '#ffd23c', 5);
+                    hit = true;
+                    break;
+                }
+            }
+        }
+        if (hit || b.life <= 0 || isBlocked(b.x, b.y, 4)) bullets.splice(i, 1);
+    }
+
+    for (let i = pickups.length - 1; i >= 0; i--) {
+        const pk = pickups[i];
+        if (Math.hypot(player.x - pk.x, player.y - pk.y) < 34) {
+            audio.playSFX('pickup');
+            if (pk.kind === 'cash') game.cash += 250;
+            else if (pk.kind === 'nitro') player.nitro = 100;
+            else if (pk.kind === 'repair') {
+                player.hp = 100;
+                if (player.car) player.car.hp = player.car.maxHp;
+            }
+            pickups.splice(i, 1);
+        }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+}
+
+// --- 9. ОТРИСОВКА КАДРА И МИНИ-КАРТЫ ---
+function render(currentFps, rawDtMs) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const camX = Math.max(0, Math.min(WORLD_SIZE - canvas.width, player.x - canvas.width / 2));
+    const camY = Math.max(0, Math.min(WORLD_SIZE - canvas.height, player.y - canvas.height / 2));
+
+    ctx.save();
+    ctx.translate(-camX, -camY);
+
+    // 1. Карта города
+    ctx.drawImage(cityCanvas, 0, 0);
+
+    // 2. Бонусы
+    pickups.forEach(pk => {
+        if (Math.abs(pk.x - player.x) > canvas.width || Math.abs(pk.y - player.y) > canvas.height) return;
+        ctx.fillStyle = pk.kind === 'cash' ? '#41eb7d' : pk.kind === 'nitro' ? '#2df0ff' : '#ffd23c';
+        ctx.beginPath();
+        ctx.arc(pk.x, pk.y, 10, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 3. Пешеходы
+    peds.forEach(p => {
+        if (Math.abs(p.x - player.x) > canvas.width || Math.abs(p.y - player.y) > canvas.height) return;
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // 4. Автомобили
+    const blink = Math.floor(performance.now() / 220) % 2 === 0;
+    vehicles.forEach(v => {
+        if (Math.abs(v.x - player.x) > canvas.width || Math.abs(v.y - player.y) > canvas.height) return;
+        ctx.save();
+        ctx.translate(v.x, v.y);
+        ctx.rotate(v.angle);
+
+        // Неоновая подсветка днища
+        ctx.fillStyle = v.isPolice ? 'rgba(45, 240, 255, 0.25)' : 'rgba(255, 55, 165, 0.25)';
+        ctx.fillRect(-v.w / 2 - 4, -v.h / 2 - 4, v.w + 8, v.h + 8);
+
+        // Кузов
+        ctx.fillStyle = v.color;
+        ctx.fillRect(-v.w / 2, -v.h / 2, v.w, v.h);
+
+        // Лобовое стекло
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(v.w * 0.08, -v.h * 0.36, v.w * 0.24, v.h * 0.72);
+
+        // Фары
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(v.w / 2 - 4, -v.h / 2 + 3, 4, 5);
+        ctx.fillRect(v.w / 2 - 4, v.h / 2 - 8, 4, 5);
+
+        // Мигалки полиции
+        if (v.isPolice) {
+            ctx.fillStyle = blink ? '#ff414b' : '#38bdf8';
+            ctx.fillRect(-4, -v.h * 0.4, 8, v.h * 0.8);
+        }
+
+        // Башня танка RHINO
+        if (v.isTank) {
+            ctx.fillStyle = '#166534';
+            ctx.fillRect(-10, -10, 22, 20);
+            ctx.fillRect(10, -3, 28, 6);
+        }
+        ctx.restore();
+    });
+
+    // 5. Игрок пешком
+    if (!player.car) {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+        ctx.rotate(player.angle);
+        ctx.fillStyle = '#ff37a5';
+        ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.restore();
+    }
+
+    // 6. Пули и частицы
+    bullets.forEach(b => {
+        ctx.fillStyle = b.color;
+        ctx.beginPath(); ctx.arc(b.x, b.y, 4, 0, Math.PI * 2); ctx.fill();
+    });
+
+    particles.forEach(pt => {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.restore();
+
+    // 7. Прожектор вертолёта на 5+ звёздах
+    if (game.wanted >= 5) {
+        const sx = canvas.width / 2 + Math.sin(performance.now() * 0.0025) * 140;
+        const sy = canvas.height / 2 + Math.cos(performance.now() * 0.002) * 100;
+        const grad = ctx.createRadialGradient(sx, sy, 15, sx, sy, 130);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(sx, sy, 130, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 8. Мини-карта в левом нижнем углу
+    renderMinimap();
+
+    // 9. Обновление HUD
+    if (game.started) {
+        const modeTag = game.unlimitedFps ? `MAX: ${MAX_FPS_LABEL}` : 'VSYNC';
+        document.getElementById('hud-fps').textContent = `FPS: ${currentFps.toLocaleString('ru-RU')} / ${modeTag}`;
+        const spdKmh = player.car ? Math.round(Math.abs(player.car.speed) * 0.42) : 18;
+        document.getElementById('hud-dt').textContent = `Кадр dt: ${rawDtMs.toFixed(2)} мс | Скорость: ${spdKmh} км/ч`;
+        document.getElementById('hud-weapon-radio').textContent = `Оружие: ${WEAPONS[player.weaponIdx].name} | ${audio.stations[audio.stationIdx]}`;
+        document.getElementById('hud-cash').textContent = `$ ${Math.floor(game.cash).toLocaleString('en-US')}`;
+
+        let starsHtml = '';
+        for (let i = 1; i <= 6; i++) starsHtml += `<span class="${i <= game.wanted ? 'on' : ''}">★</span>`;
+        document.getElementById('hud-stars').innerHTML = starsHtml;
+
+        const hpPct = player.car ? Math.max(0, (player.car.hp / player.car.maxHp) * 100) : player.hp;
+        document.getElementById('bar-hp').style.width = `${hpPct}%`;
+        document.getElementById('bar-nitro').style.width = `${player.nitro}%`;
+        document.getElementById('hud-vehicle-state').textContent = player.car
+            ? `Авто: ${player.car.name} (${Math.round(hpPct)}%)`
+            : 'Пешком (нажмите F рядом с авто)';
+    }
+}
+
+function renderMinimap() {
+    const size = 128;
+    const mx = 14;
+    const my = canvas.height - size - 16;
+    const scale = size / WORLD_SIZE;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 8, 22, 0.88)';
+    ctx.strokeStyle = '#2df0ff';
+    ctx.lineWidth = 2;
+    ctx.fillRect(mx, my, size, size);
+    ctx.strokeRect(mx, my, size, size);
+
+    ctx.drawImage(cityCanvas, mx, my, size, size);
+
+    vehicles.forEach(v => {
+        if (v === player.car) return;
+        ctx.fillStyle = v.isPolice ? '#ff414b' : '#ffd23c';
+        ctx.fillRect(mx + v.x * scale - 1.5, my + v.y * scale - 1.5, 3, 3);
+    });
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(mx + player.x * scale, my + player.y * scale, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+// --- 10. БЕЗОПАСНЫЙ ГИБРИДНЫЙ ЦИКЛ (9999999999999999 FPS БЕЗ ЗАВИСАНИЙ UI) ---
+function resizeCanvas() {
+    canvas.width = window.innerWidth || 854;
+    canvas.height = window.innerHeight || 480;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let lastTime = performance.now();
+let fpsWindowStart = lastTime;
+let frameCounter = 0;
+let displayedFps = 60;
+let burstStart = lastTime;
+
+function stepFrame() {
+    const now = performance.now();
+    const rawDtSec = Math.max(0.0001, (now - lastTime) / 1000.0);
+    const rawDtMs = Math.max(0.01, now - lastTime);
+    lastTime = now;
+    const clampedDt = Math.min(rawDtSec, 0.033);
+
+    frameCounter++;
+    if (now - fpsWindowStart >= 250) {
+        displayedFps = Math.round((frameCounter * 1000) / (now - fpsWindowStart));
+        frameCounter = 0;
+        fpsWindowStart = now;
+    }
+
+    update(clampedDt);
+    render(displayedFps, rawDtMs);
+
+    if (game.unlimitedFps && document.visibilityState === 'visible') {
+        // Разгоняем цикл без ограничения 60 Гц VSync, но каждые 4 мс уступаем 1 мс браузеру,
+        // чтобы клавиатура, мышь и кнопки меню всегда работали мгновенно и без фризов
+        if (now - burstStart >= 4) {
+            burstStart = now;
+            setTimeout(stepFrame, 1);
+        } else {
+            setTimeout(stepFrame, 0);
+        }
+    } else {
+        requestAnimationFrame(() => {
+            burstStart = performance.now();
+            stepFrame();
+        });
+    }
+}
+
+window.onload = function () {
+    resizeCanvas();
+    lastTime = performance.now();
+    fpsWindowStart = lastTime;
+    burstStart = lastTime;
+    stepFrame();
+};
+</script>
+</body>
+</html>
