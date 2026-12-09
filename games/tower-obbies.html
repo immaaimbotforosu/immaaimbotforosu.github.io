@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tower Obbies 3D (5 Башен) — SamirsVibecodeGames</title>
+  <style>
+    :root {
+      --bg: #070b14;
+      --panel: rgba(12, 18, 30, 0.88);
+      --neon-green: #00f5a0;
+      --neon-cyan: #00d9f5;
+      --neon-pink: #ff2a85;
+      --neon-yellow: #ffd60a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+
+    /* Верхняя панель HUD */
+    .hud {
+      position: fixed;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .hud-btn {
+      background: var(--panel);
+      border: 1px solid rgba(0, 245, 160, 0.35);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.accent {
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      color: #041014;
+      border: none;
+    }
+
+    .stat-pill {
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill span {
+      color: var(--neon-green);
+    }
+
+    /* Прогресс высоты */
+    .height-bar-wrap {
+      position: fixed;
+      right: 12px;
+      top: 56px;
+      bottom: 130px;
+      width: 14px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      z-index: 15;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      pointer-events: none;
+    }
+
+    .height-bar-fill {
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(0deg, var(--neon-green), var(--neon-cyan));
+      transition: height 0.1s linear;
+    }
+
+    /* Мобильное управление */
+    .mobile-controls {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+    }
+
+    .joy-zone {
+      width: 116px;
+      height: 116px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(0, 245, 160, 0.35);
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .joy-knob {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px rgba(0, 245, 160, 0.5);
+    }
+
+    .right-btns {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .jump-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      border: 3px solid rgba(255, 255, 255, 0.45);
+      color: #041014;
+      font-weight: 900;
+      font-size: 15px;
+      box-shadow: 0 6px 22px rgba(0, 245, 160, 0.4);
+      touch-action: none;
+    }
+
+    .jump-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Оверлей выбора башни / победы */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: radial-gradient(circle at center, rgba(13, 24, 42, 0.9), rgba(5, 8, 16, 0.97));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .menu-card {
+      width: 100%;
+      max-width: 680px;
+      background: #0d1524;
+      border: 1px solid rgba(0, 245, 160, 0.35);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(0, 245, 160, 0.15);
+      color: var(--neon-green);
+      border: 1px solid rgba(0, 245, 160, 0.4);
+      margin-bottom: 6px;
+    }
+
+    .menu-card h1 {
+      font-size: 1.8rem;
+      font-weight: 900;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .menu-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+
+    .towers-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+
+    .tower-card {
+      background: #131e33;
+      border: 2px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .tower-card.selected {
+      border-color: var(--neon-green);
+      background: rgba(0, 245, 160, 0.12);
+      box-shadow: 0 0 16px rgba(0, 245, 160, 0.25);
+    }
+
+    .t-icon {
+      font-size: 24px;
+      margin-bottom: 3px;
+    }
+
+    .t-name {
+      font-weight: 900;
+      font-size: 13px;
+      color: #fff;
+    }
+
+    .t-diff {
+      font-size: 11px;
+      color: var(--neon-cyan);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .t-status {
+      font-size: 11px;
+      color: var(--neon-green);
+      font-weight: 800;
+      margin-top: 5px;
+    }
+
+    .menu-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .big-play {
+      flex: 1;
+      min-width: 190px;
+      padding: 13px 20px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--neon-green), var(--neon-cyan));
+      color: #031216;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 245, 160, 0.35);
+    }
+
+    .sec-btn {
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #162238;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .hint-line {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 245, 160, 0.92);
+      color: #041014;
+      font-weight: 900;
+      font-size: 13px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      z-index: 35;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <button class="hud-btn" onclick="openMenu()">☰ Башни</button>
+      <button class="hud-btn" onclick="respawnAtCheckpoint()">↺ Чекпоинт</button>
+    </div>
+
+    <div class="stat-pill">
+      <b id="hudTowerName">Башня 1</b> • Высота: <span id="hudHeight">0%</span> • ⏱ <span id="hudTime">0.0с</span>
+    </div>
+
+    <div class="hud-group">
+      <button class="hud-btn accent" onclick="goFullScreen()">⛶ Весь экран</button>
+    </div>
+  </div>
+
+  <!-- Шкала высоты -->
+  <div class="height-bar-wrap">
+    <div class="height-bar-fill" id="heightBarFill"></div>
+  </div>
+
+  <!-- Уведомление чекпоинта -->
+  <div class="toast" id="toast">🚩 Чекпоинт сохранён!</div>
+
+  <!-- Мобильное управление -->
+  <div class="mobile-controls">
+    <div class="joy-zone" id="joyZone">
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+    <div class="right-btns">
+      <button class="jump-btn" id="jumpBtn">ПРЫЖОК</button>
+    </div>
+  </div>
+
+  <!-- 3D Канвас -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Меню выбора из 5 башен -->
+  <div class="overlay" id="menuOverlay">
+    <div class="menu-card">
+      <div class="badge">🗼 SamirsVibecodeGames • 3D Parkour</div>
+      <h1>TOWER OBBIES 3D</h1>
+      <p class="menu-sub">Покори все 5 башен! Избегай красных лава-блоков, прыгай по движущимся платформам и доберись до короны на вершине.</p>
+
+      <div class="towers-grid" id="towersGrid">
+        <div class="tower-card selected" onclick="selectTower(0)">
+          <div class="t-icon">🌿</div>
+          <div class="t-name">1. Изумрудная</div>
+          <div class="t-diff">Лёгкая • ★☆☆☆☆</div>
+          <div class="t-status" id="tStatus0">Не пройдена</div>
+        </div>
+        <div class="tower-card" onclick="selectTower(1)">
+          <div class="t-icon">❄️</div>
+          <div class="t-name">2. Ледяной Шпиль</div>
+          <div class="t-diff">Средняя • ★★☆☆☆</div>
+          <div class="t-status" id="tStatus1">Не пройдена</div>
+        </div>
+        <div class="tower-card" onclick="selectTower(2)">
+          <div class="t-icon">⚡</div>
+          <div class="t-name">3. Неон-Сити</div>
+          <div class="t-diff">Сложная • ★★★☆☆</div>
+          <div class="t-status" id="tStatus2">Не пройдена</div>
+        </div>
+        <div class="tower-card" onclick="selectTower(3)">
+          <div class="t-icon">🌋</div>
+          <div class="t-name">4. Лава-Цитадель</div>
+          <div class="t-diff">Хард • ★★★★☆</div>
+          <div class="t-status" id="tStatus3">Не пройдена</div>
+        </div>
+        <div class="tower-card" onclick="selectTower(4)">
+          <div class="t-icon">🌌</div>
+          <div class="t-name">5. Космо-Монолит</div>
+          <div class="t-diff">Экстрим • ★★★★★</div>
+          <div class="t-status" id="tStatus4">Не пройдена</div>
+        </div>
+      </div>
+
+      <div class="menu-actions">
+        <button class="big-play" onclick="startTower(selectedTower)">▶ ИГРАТЬ В БАШНЮ</button>
+        <button class="sec-btn" onclick="goFullScreen()">⛶ Весь экран</button>
+      </div>
+
+      <div class="hint-line">
+        <b>Телефон:</b> джойстик слева, «Прыжок» справа, свайп по экрану — вращать камеру.<br>
+        <b>ПК:</b> WASD / Стрелки — ходьба, Пробел — прыжок, перетаскивание мышью — обзор.
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран победы на вершине башни -->
+  <div class="overlay hidden" id="winOverlay">
+    <div class="menu-card">
+      <div class="badge">👑 Вершина покорена!</div>
+      <h1 id="winTitle">БАШНЯ ПРОЙДЕНА!</h1>
+      <p class="menu-sub" id="winStats">Время: 0.0с • Падений: 0</p>
+      <div class="menu-actions">
+        <button class="big-play" onclick="nextTower()">⏭ Следующая башня</button>
+        <button class="sec-btn" onclick="openMenu()">☰ Выбор башни</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Подключение Three.js -->
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script>
+    // Полноэкранный режим
+    function goFullScreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // Сохранение прогресса 5 башен
+    let completedTowers = [null, null, null, null, null];
+    try {
+      const saved = JSON.parse(localStorage.getItem("tower_obbies_5_save"));
+      if (Array.isArray(saved) && saved.length === 5) completedTowers = saved;
+    } catch {}
+
+    function updateTowerMenuUI() {
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById("tStatus" + i);
+        el.textContent = completedTowers[i] !== null
+          ? `✅ ${completedTowers[i]}с`
+          : "Не пройдена";
+      }
+    }
+    updateTowerMenuUI();
+
+    let selectedTower = 0;
+    function selectTower(idx) {
+      selectedTower = idx;
+      document.querySelectorAll(".tower-card").forEach((c, i) => {
+        c.classList.toggle("selected", i === idx);
+      });
+    }
+
+    // Настройки 5 башен
+    const TOWERS = [
+      {
+        name: "1. Изумрудная Башня",
+        sky: 0x091926,
+        fog: 0x091926,
+        wallColor: 0x102a3c,
+        platColor: 0x00f5a0,
+        accentColor: 0x00d9f5,
+        floors: 14,
+        hasLava: false,
+        hasMoving: false,
+        hasSpinners: false,
+        slippery: false
+      },
+      {
+        name: "2. Ледяной Шпиль",
+        sky: 0x0a1e36,
+        fog: 0x0a1e36,
+        wallColor: 0x143354,
+        platColor: 0x38bdf8,
+        accentColor: 0xe0f2fe,
+        floors: 16,
+        hasLava: true,
+        hasMoving: false,
+        hasSpinners: false,
+        slippery: true
+      },
+      {
+        name: "3. Неон-Сити",
+        sky: 0x130926,
+        fog: 0x130926,
+        wallColor: 0x221042,
+        platColor: 0xc084fc,
+        accentColor: 0x00f5a0,
+        floors: 18,
+        hasLava: true,
+        hasMoving: true,
+        hasSpinners: false,
+        slippery: false
+      },
+      {
+        name: "4. Лава-Цитадель",
+        sky: 0x24090d,
+        fog: 0x24090d,
+        wallColor: 0x3b1218,
+        platColor: 0xf97316,
+        accentColor: 0xfacc15,
+        floors: 20,
+        hasLava: true,
+        hasMoving: true,
+        hasSpinners: true,
+        slippery: false
+      },
+      {
+        name: "5. Космо-Монолит",
+        sky: 0x05060f,
+        fog: 0x05060f,
+        wallColor: 0x11152c,
+        platColor: 0xf43f5e,
+        accentColor: 0x38bdf8,
+        floors: 24,
+        hasLava: true,
+        hasMoving: true,
+        hasSpinners: true,
+        slippery: true
+      }
+    ];
+
+    // Инициализация Three.js сцены
+    const canvas = document.getElementById("gameCanvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 300);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // Освещение
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(25, 60, 30);
+    scene.add(dirLight);
+
+    // Группа для объектов текущей башни
+    const towerGroup = new THREE.Group();
+    scene.add(towerGroup);
+
+    // Игрок (Roblox-персонаж в 3D)
+    const playerGroup = new THREE.Group();
+    const torsoMat = new THREE.MeshLambertMaterial({ color: 0x00f5a0 });
+    const headMat = new THREE.MeshLambertMaterial({ color: 0xfde047 });
+    const limbMat = new THREE.MeshLambertMaterial({ color: 0x0284c7 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.0, 0.5), torsoMat);
+    torso.position.y = 1.1;
+    playerGroup.add(torso);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.65, 0.65), headMat);
+    head.position.y = 1.95;
+    playerGroup.add(head);
+
+    const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.6, 0.42), limbMat);
+    leftLeg.position.set(-0.23, 0.3, 0);
+    playerGroup.add(leftLeg);
+
+    const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.6, 0.42), limbMat);
+    rightLeg.position.set(0.23, 0.3, 0);
+    playerGroup.add(rightLeg);
+
+    scene.add(playerGroup);
+
+    // Массивы коллизий текущей башни
+    let platforms = [];     // { mesh, x, y, z, w, h, d, type, moveAxis, moveAmp, moveSpeed, basePos, prevX, prevY, prevZ }
+    let spinners = [];      // { mesh, y, radius, angle, speed }
+    let checkpoints = [];   // { mesh, x, y, z, id, activated }
+    let crownMesh = null;
+    let towerTopY = 50;
+
+    // Генератор башни по спирали с препятствиями
+    function buildTower(towerIdx) {
+      while (towerGroup.children.length > 0) {
+        towerGroup.remove(towerGroup.children[0]);
+      }
+      platforms = [];
+      spinners = [];
+      checkpoints = [];
+      crownMesh = null;
+
+      const cfg = TOWERS[towerIdx];
+      scene.background = new THREE.Color(cfg.sky);
+      scene.fog = new THREE.Fog(cfg.fog, 35, 135);
+
+      const radius = 9.5;
+      const stepY = 2.65;
+      const totalHeight = cfg.floors * stepY + 8;
+      towerTopY = totalHeight - 4;
+
+      // Центральная колонна башни
+      const coreGeo = new THREE.CylinderGeometry(4.2, 4.2, totalHeight + 10, 20);
+      const coreMat = new THREE.MeshLambertMaterial({ color: cfg.wallColor });
+      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+      coreMesh.position.y = totalHeight / 2 - 3;
+      towerGroup.add(coreMesh);
+
+      // Внешние декоративные кольца
+      for (let ry = 4; ry < totalHeight; ry += 12) {
+        const ringGeo = new THREE.TorusGeometry(13.2, 0.18, 8, 32);
+        const ringMat = new THREE.MeshBasicMaterial({ color: cfg.accentColor, transparent: true, opacity: 0.35 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = ry;
+        towerGroup.add(ring);
+      }
+
+      // Стартовая площадка
+      addPlatform(0, 0, radius, 6.5, 0.8, 6.5, cfg.platColor, "normal");
+
+      const platMatColor = cfg.platColor;
+      const lavaColor = 0xff1e56;
+      const cpColor = 0x38bdf8;
+
+      let angle = 0.55;
+      let curY = 2.2;
+
+      for (let i = 1; i <= cfg.floors; i++) {
+        const px = Math.sin(angle) * radius;
+        const pz = Math.cos(angle) * radius;
+
+        // Каждые 5 этажей — широкий чекпоинт
+        if (i % 5 === 0 && i < cfg.floors) {
+          addPlatform(px, curY, pz, 5.2, 0.7, 5.2, cpColor, "checkpoint", i);
+        } else {
+          const isMoving = cfg.hasMoving && (i % 3 === 0);
+          const pSize = Math.max(2.7, 4.1 - towerIdx * 0.22);
+
+          if (isMoving) {
+            const p = addPlatform(px, curY, pz, pSize, 0.65, pSize, cfg.accentColor, "moving");
+            p.moveAxis = i % 2 === 0 ? "y" : "radial";
+            p.moveAmp = i % 2 === 0 ? 1.4 : 2.1;
+            p.moveSpeed = 1.6 + towerIdx * 0.25;
+            p.basePos = { x: px, y: curY, z: pz, angle };
+          } else {
+            addPlatform(px, curY, pz, pSize, 0.65, pSize, platMatColor, "normal");
+
+            // Лава-препятствие сверху на платформе
+            if (cfg.hasLava && i > 2 && i % 2 === 1) {
+              const barW = pSize * 0.85;
+              addPlatform(px, curY + 0.52, pz, barW, 0.36, 0.55, lavaColor, "lava");
+            }
+          }
+
+          // Вращающаяся лазерная балка на старших башнях
+          if (cfg.hasSpinners && i % 4 === 2) {
+            const beamGeo = new THREE.BoxGeometry(15.5, 0.45, 0.45);
+            const beamMat = new THREE.MeshBasicMaterial({ color: 0xff1e56 });
+            const beam = new THREE.Mesh(beamGeo, beamMat);
+            beam.position.set(0, curY + 1.35, 0);
+            towerGroup.add(beam);
+            spinners.push({
+              mesh: beam,
+              y: curY + 1.35,
+              radius: 7.75,
+              angle: i * 0.8,
+              speed: (i % 2 === 0 ? 1 : -1) * (1.15 + towerIdx * 0.15)
+            });
+          }
+        }
+
+        angle += 0.56 + (towerIdx * 0.02);
+        curY += stepY;
+      }
+
+      // Финишная площадка и Корона на вершине
+      const finX = Math.sin(angle) * radius;
+      const finZ = Math.cos(angle) * radius;
+      addPlatform(finX, curY, finZ, 6.5, 0.8, 6.5, 0xffd60a, "finish");
+      towerTopY = curY;
+
+      const crownGeo = new THREE.OctahedronGeometry(1.15, 0);
+      const crownMat = new THREE.MeshStandardMaterial({
+        color: 0xffd60a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.6,
+        metalness: 0.5,
+        roughness: 0.2
+      });
+      crownMesh = new THREE.Mesh(crownGeo, crownMat);
+      crownMesh.position.set(finX, curY + 2.3, finZ);
+      towerGroup.add(crownMesh);
+    }
+
+    function addPlatform(x, y, z, w, h, d, colorHex, type, cpId = 0) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = type === "lava"
+        ? new THREE.MeshBasicMaterial({ color: colorHex })
+        : new THREE.MeshLambertMaterial({ color: colorHex });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      towerGroup.add(mesh);
+
+      const obj = {
+        mesh,
+        x, y, z,
+        w, h, d,
+        type,
+        cpId,
+        prevX: x,
+        prevY: y,
+        prevZ: z
+      };
+      platforms.push(obj);
+
+      if (type === "checkpoint") {
+        checkpoints.push({ mesh, x, y, z, id: cpId, activated: false });
+      }
+      return obj;
+    }
+
+    // Физика и состояние игрока
+    const player = {
+      x: 0,
+      y: 1.5,
+      z: 9.5,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      onGround: false,
+      standingPlat: null,
+      spawn: { x: 0, y: 1.5, z: 9.5 }
+    };
+
+    let gameActive = false;
+    let elapsedTime = 0;
+    let fallsCount = 0;
+    let camYaw = 0;
+    let camPitch = 0.38;
+    let walkAnim = 0;
+
+    // Ввод с клавиатуры
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "Space" && gameActive) {
+        e.preventDefault();
+        tryJump();
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
+    });
+
+    // Виртуальный джойстик на телефоне
+    let joyVec = { x: 0, y: 0 };
+    const joyZone = document.getElementById("joyZone");
+    const joyKnob = document.getElementById("joyKnob");
+    let joyTouchId = null;
+
+    joyZone.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          updateJoystick(t.clientX, t.clientY);
+        }
+      }
+    }, { passive: false });
+
+    function resetJoystick(e) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) {
+          joyTouchId = null;
+          joyVec = { x: 0, y: 0 };
+          joyKnob.style.transform = "translate(-50%, -50%)";
+        }
+      }
+    }
+    joyZone.addEventListener("touchend", resetJoystick);
+    joyZone.addEventListener("touchcancel", resetJoystick);
+
+    function updateJoystick(cx, cy) {
+      const rect = joyZone.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const maxR = rect.width * 0.38;
+      let dx = cx - centerX;
+      let dy = cy - centerY;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      joyVec.x = dx / maxR;
+      joyVec.y = dy / maxR;
+    }
+
+    // Кнопка прыжка
+    const jumpBtn = document.getElementById("jumpBtn");
+    jumpBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      tryJump();
+    }, { passive: false });
+    jumpBtn.addEventListener("mousedown", () => tryJump());
+
+    // Вращение камеры свайпом по экрану или мышью
+    let lookTouchId = null;
+    let lastLookX = 0;
+    let lastLookY = 0;
+    let mouseDragging = false;
+
+    canvas.addEventListener("touchstart", (e) => {
+      for (const t of e.changedTouches) {
+        if (lookTouchId === null) {
+          lookTouchId = t.identifier;
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) {
+          const dx = t.clientX - lastLookX;
+          const dy = t.clientY - lastLookY;
+          lastLookX = t.clientX;
+          lastLookY = t.clientY;
+          camYaw -= dx * 0.0075;
+          camPitch = Math.max(0.08, Math.min(1.15, camPitch + dy * 0.006));
+        }
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === lookTouchId) lookTouchId = null;
+      }
+    });
+
+    canvas.addEventListener("mousedown", (e) => {
+      mouseDragging = true;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!mouseDragging) return;
+      const dx = e.clientX - lastLookX;
+      const dy = e.clientY - lastLookY;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+      camYaw -= dx * 0.006;
+      camPitch = Math.max(0.08, Math.min(1.15, camPitch + dy * 0.005));
+    });
+    window.addEventListener("mouseup", () => {
+      mouseDragging = false;
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1800);
+    }
+
+    function tryJump() {
+      if (player.onGround) {
+        player.vy = 13.6;
+        player.onGround = false;
+        player.standingPlat = null;
+      }
+    }
+
+    function respawnAtCheckpoint(isDeath = false) {
+      if (isDeath) {
+        fallsCount++;
+        showToast("💀 Ой! Возврат на чекпоинт");
+      }
+      player.x = player.spawn.x;
+      player.y = player.spawn.y;
+      player.z = player.spawn.z;
+      player.vx = 0;
+      player.vy = 0;
+      player.vz = 0;
+      player.onGround = false;
+      player.standingPlat = null;
+    }
+
+    function startTower(idx) {
+      selectedTower = idx;
+      buildTower(idx);
+      elapsedTime = 0;
+      fallsCount = 0;
+      camYaw = 0;
+      player.spawn = { x: 0, y: 1.5, z: 9.5 };
+      respawnAtCheckpoint(false);
+      document.getElementById("hudTowerName").textContent = TOWERS[idx].name;
+      document.getElementById("menuOverlay").classList.add("hidden");
+      document.getElementById("winOverlay").classList.add("hidden");
+      gameActive = true;
+    }
+
+    function openMenu() {
+      gameActive = false;
+      updateTowerMenuUI();
+      document.getElementById("menuOverlay").classList.remove("hidden");
+      document.getElementById("winOverlay").classList.add("hidden");
+    }
+
+    function nextTower() {
+      const next = (selectedTower + 1) % TOWERS.length;
+      selectTower(next);
+      startTower(next);
+    }
+
+    // Игровой цикл
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.033, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (crownMesh) {
+        crownMesh.rotation.y += 2.2 * dt;
+      }
+
+      if (!gameActive) {
+        // Плавный облёт башни в меню
+        const angle = now * 0.00035;
+        camera.position.set(Math.sin(angle) * 24, 18, Math.cos(angle) * 24);
+        camera.lookAt(0, 14, 0);
+        renderer.render(scene, camera);
+        return;
+      }
+
+      elapsedTime += dt;
+      const cfg = TOWERS[selectedTower];
+
+      // Обновление движущихся платформ
+      for (const p of platforms) {
+        if (p.type === "moving") {
+          p.prevX = p.x;
+          p.prevY = p.y;
+          p.prevZ = p.z;
+          const wave = Math.sin(elapsedTime * p.moveSpeed);
+          if (p.moveAxis === "y") {
+            p.y = p.basePos.y + wave * p.moveAmp;
+          } else {
+            const r = 9.5 + wave * p.moveAmp;
+            p.x = Math.sin(p.basePos.angle) * r;
+            p.z = Math.cos(p.basePos.angle) * r;
+          }
+          p.mesh.position.set(p.x, p.y, p.z);
+        }
+      }
+
+      // Перенос игрока вместе с движущейся платформой
+      if (player.onGround && player.standingPlat && player.standingPlat.type === "moving") {
+        const sp = player.standingPlat;
+        player.x += sp.x - sp.prevX;
+        player.y += sp.y - sp.prevY;
+        player.z += sp.z - sp.prevZ;
+      }
+
+      // Вращение лазерных балок
+      for (const s of spinners) {
+        s.angle += s.speed * dt;
+        s.mesh.rotation.y = s.angle;
+
+        // Проверка касания лазерной балки
+        if (Math.abs((player.y + 1.0) - s.y) < 0.95) {
+          const distFromCenter = Math.hypot(player.x, player.z);
+          if (distFromCenter < s.radius) {
+            const dirX = Math.cos(s.angle);
+            const dirZ = -Math.sin(s.angle);
+            const perpDist = Math.abs(player.x * (-dirZ) + player.z * dirX);
+            if (perpDist < 0.62) {
+              respawnAtCheckpoint(true);
+            }
+          }
+        }
+      }
+
+      // Управление движением относительно камеры
+      let moveForward = joyVec.y;
+      let moveRight = joyVec.x;
+      if (keys["KeyW"] || keys["ArrowUp"]) moveForward -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"]) moveForward += 1;
+      if (keys["KeyA"] || keys["ArrowLeft"]) moveRight -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"]) moveRight += 1;
+
+      const len = Math.hypot(moveForward, moveRight);
+      if (len > 1) {
+        moveForward /= len;
+        moveRight /= len;
+      }
+
+      const sinY = Math.sin(camYaw);
+      const cosY = Math.cos(camYaw);
+      const targetVx = (moveRight * cosY + moveForward * sinY) * 8.6;
+      const targetVz = (-moveRight * sinY + moveForward * cosY) * 8.6;
+
+      // Скольжение на ледяных башнях
+      const accel = cfg.slippery ? 4.2 : 18.0;
+      player.vx += (targetVx - player.vx) * Math.min(1, accel * dt);
+      player.vz += (targetVz - player.vz) * Math.min(1, accel * dt);
+
+      // Гравитация
+      player.vy -= 32.0 * dt;
+
+      const prevY = player.y;
+      player.x += player.vx * dt;
+      player.y += player.vy * dt;
+      player.z += player.vz * dt;
+
+      // Коллизия с центральной колонной башни (радиус 4.2 + 0.45 игрока = 4.65)
+      const centerDist = Math.hypot(player.x, player.z);
+      if (centerDist < 4.65 && centerDist > 0.001) {
+        player.x = (player.x / centerDist) * 4.65;
+        player.z = (player.z / centerDist) * 4.65;
+      }
+
+      // Проверка платформ
+      player.onGround = false;
+      player.standingPlat = null;
+      const pHalf = 0.42;
+
+      for (const p of platforms) {
+        const hw = p.w / 2 + pHalf;
+        const hd = p.d / 2 + pHalf;
+        const topY = p.y + p.h / 2;
+        const botY = p.y - p.h / 2;
+
+        if (Math.abs(player.x - p.x) <= hw && Math.abs(player.z - p.z) <= hd) {
+          if (p.type === "lava") {
+            if (player.y <= topY + 0.1 && player.y + 2.1 >= botY) {
+              respawnAtCheckpoint(true);
+              break;
+            }
+          } else {
+            // Приземление сверху
+            if (prevY >= topY - 0.35 && player.y <= topY && player.vy <= 0) {
+              player.y = topY;
+              player.vy = 0;
+              player.onGround = true;
+              player.standingPlat = p;
+
+              if (p.type === "checkpoint") {
+                const cp = checkpoints.find(c => c.id === p.cpId);
+                if (cp && !cp.activated) {
+                  cp.activated = true;
+                  p.mesh.material.color.setHex(0x00f5a0);
+                  player.spawn = { x: p.x, y: topY + 0.5, z: p.z };
+                  showToast(`🚩 Чекпоинт #${p.cpId / 5} активирован!`);
+                }
+              } else if (p.type === "finish") {
+                gameActive = false;
+                const finalSec = elapsedTime.toFixed(1);
+                if (completedTowers[selectedTower] === null || parseFloat(finalSec) < parseFloat(completedTowers[selectedTower])) {
+                  completedTowers[selectedTower] = finalSec;
+                  try {
+                    localStorage.setItem("tower_obbies_5_save", JSON.stringify(completedTowers));
+                  } catch {}
+                }
+                document.getElementById("winTitle").textContent = `${cfg.name} ПРОЙДЕНА!`;
+                document.getElementById("winStats").textContent = `Время прохождения: ${finalSec} сек • Падений: ${fallsCount}`;
+                document.getElementById("winOverlay").classList.remove("hidden");
+              }
+            }
+          }
+        }
+      }
+
+      // Падение ниже последнего чекпоинта или в бездну
+      if (player.y < player.spawn.y - 14 || player.y < -6) {
+        respawnAtCheckpoint(true);
+      }
+
+      // Анимация персонажа
+      playerGroup.position.set(player.x, player.y, player.z);
+      const speedHoriz = Math.hypot(player.vx, player.vz);
+      if (speedHoriz > 0.4) {
+        playerGroup.rotation.y = Math.atan2(player.vx, player.vz);
+        walkAnim += speedHoriz * dt * 1.8;
+        leftLeg.rotation.x = Math.sin(walkAnim) * 0.65;
+        rightLeg.rotation.x = -Math.sin(walkAnim) * 0.65;
+      } else {
+        leftLeg.rotation.x = 0;
+        rightLeg.rotation.x = 0;
+      }
+
+      // Камера от третьего лица за спиной
+      const camDist = 8.2;
+      const camX = player.x + Math.sin(camYaw) * camDist * Math.cos(camPitch);
+      const camY = player.y + 2.2 + Math.sin(camPitch) * camDist;
+      const camZ = player.z + Math.cos(camYaw) * camDist * Math.cos(camPitch);
+      camera.position.set(camX, camY, camZ);
+      camera.lookAt(player.x, player.y + 1.5, player.z);
+
+      // Обновление HUD
+      const pct = Math.min(100, Math.max(0, Math.round((player.y / towerTopY) * 100)));
+      document.getElementById("hudHeight").textContent = pct + "%";
+      document.getElementById("hudTime").textContent = elapsedTime.toFixed(1) + "с";
+      document.getElementById("heightBarFill").style.height = pct + "%";
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
