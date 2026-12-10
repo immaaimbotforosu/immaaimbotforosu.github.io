@@ -1,0 +1,1088 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Симулятор Школьника 3D — SamirsVibecodeGames</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d1117;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      color: #fff;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      z-index: 10;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .panel {
+      background: rgba(15, 20, 30, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+    }
+    .stat-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 3px 0;
+    }
+    .bar-wrap {
+      width: 115px;
+      height: 10px;
+      background: rgba(255,255,255,0.14);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+    #karmaFill {
+      width: 50%;
+      background: linear-gradient(90deg, #2ecc71, #f1c40f, #e74c3c);
+    }
+    #momFill {
+      width: 45%;
+      background: #3498db;
+    }
+    #lessonProgressFill {
+      width: 0%;
+      background: #9b59b6;
+    }
+
+    /* Teacher Alert */
+    #teacherStatus {
+      text-align: center;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+    .status-safe {
+      background: rgba(39, 174, 96, 0.82);
+      border: 1px solid #2ecc71;
+    }
+    .status-warn {
+      background: rgba(243, 156, 18, 0.92);
+      border: 1px solid #f1c40f;
+      animation: pulse 0.45s infinite alternate;
+    }
+    .status-danger {
+      background: rgba(192, 57, 43, 0.95);
+      border: 1px solid #ff6b6b;
+      animation: pulse 0.25s infinite alternate;
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    /* Floating toast */
+    #toast {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.25s;
+      z-index: 25;
+      pointer-events: none;
+      max-width: 90%;
+    }
+
+    /* Crosshair / Aim hint */
+    #aimHint {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 2px solid rgba(255,255,255,0.55);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    /* Bottom Action Controls */
+    .bottom-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(145px, 195px));
+      gap: 8px;
+      width: 100%;
+      max-width: 420px;
+    }
+    button.act-btn {
+      background: rgba(24, 32, 48, 0.9);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 12px;
+      padding: 11px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: transform 0.1s, background 0.15s;
+    }
+    button.act-btn:active {
+      transform: scale(0.95);
+    }
+    button.act-btn.good {
+      border-color: rgba(46, 204, 113, 0.65);
+      background: rgba(20, 65, 42, 0.88);
+    }
+    button.act-btn.bad {
+      border-color: rgba(231, 76, 60, 0.65);
+      background: rgba(75, 24, 24, 0.88);
+    }
+    button.act-btn.active-mode {
+      box-shadow: 0 0 14px #f1c40f;
+      border-color: #f1c40f;
+    }
+    .btn-sub {
+      font-size: 10px;
+      font-weight: 400;
+      opacity: 0.82;
+    }
+
+    /* Smartphone Overlay */
+    #phoneOverlay {
+      position: fixed;
+      bottom: 135px;
+      right: 16px;
+      width: 185px;
+      height: 290px;
+      background: #111827;
+      border: 4px solid #374151;
+      border-radius: 24px;
+      padding: 12px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.75);
+      z-index: 18;
+      pointer-events: auto;
+    }
+    #phoneScreen {
+      flex: 1;
+      background: linear-gradient(160deg, #1e3a8a, #312e81);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+    #phoneTapBtn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 10px;
+      background: #f59e0b;
+      color: #111;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    /* Modals (Start, Mom Dialogue, Ending) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 16, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-card {
+      background: #161b22;
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 18px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+      text-align: center;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.7);
+    }
+    .modal-card h1, .modal-card h2 {
+      margin: 0 0 10px;
+      color: #f1c40f;
+    }
+    .modal-card p {
+      font-size: 14px;
+      line-height: 1.45;
+      color: #d1d5db;
+      margin: 8px 0;
+    }
+    .karma-legend {
+      background: rgba(255,255,255,0.06);
+      border-radius: 12px;
+      padding: 10px;
+      margin: 12px 0;
+      font-size: 12.5px;
+      text-align: left;
+    }
+    .primary-btn {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #111;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .secondary-btn {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .mini-top-btns {
+      display: flex;
+      gap: 6px;
+      pointer-events: auto;
+      margin-top: 4px;
+    }
+    .tiny-btn {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+  <div id="aimHint"></div>
+  <div id="toast"></div>
+
+  <!-- HUD -->
+  <div id="hud" style="display:none;">
+    <div class="top-bar">
+      <div class="panel">
+        <div class="stat-row">
+          <span>📅 День <span id="dayNum">1</span> / 10</span>
+          <span id="phaseLabel">🏫 Урок</span>
+        </div>
+        <div class="stat-row">
+          <span>😈 Карма: <span id="karmaVal">55</span>%</span>
+          <div class="bar-wrap"><div id="karmaFill" class="bar-fill"></div></div>
+        </div>
+        <div class="stat-row">
+          <span>👩 Мама: <span id="momVal">40</span>%</span>
+          <div class="bar-wrap"><div id="momFill" class="bar-fill"></div></div>
+        </div>
+        <div class="stat-row">
+          <span>⚠️ Замечания: <span id="warningsVal">0</span> / 3</span>
+          <div class="bar-wrap"><div id="lessonProgressFill" class="bar-fill"></div></div>
+        </div>
+        <div class="mini-top-btns">
+          <button class="tiny-btn" onclick="toggleSound()" id="soundBtn">🔊 Звук</button>
+          <button class="tiny-btn" onclick="resetSave()">🔄 Сброс</button>
+        </div>
+      </div>
+
+      <div id="teacherStatus" class="status-safe">
+        👩‍🏫 Учитель пишет на доске
+      </div>
+    </div>
+
+    <!-- Smartphone mini-screen -->
+    <div id="phoneOverlay">
+      <div id="phoneScreen">
+        <div style="font-size:11px; opacity:0.8;">📶 4G+ • Brawl / Мемы</div>
+        <div>
+          <div style="font-size:26px;" id="phoneIcon">🎮</div>
+          <div style="font-size:12px; font-weight:700; margin-top:4px;" id="phoneText">Катка в самом разгаре!</div>
+        </div>
+        <button id="phoneTapBtn" onclick="tapPhoneGame()">ТАПАТЬ (+Карма)</button>
+      </div>
+      <button class="tiny-btn" style="margin-top:6px; width:100%;" onclick="togglePhone(false)">Убрать под парту</button>
+    </div>
+
+    <!-- Controls -->
+    <div class="bottom-controls">
+      <div style="font-size:11px; opacity:0.78; background:rgba(0,0,0,0.5); padding:3px 10px; border-radius:99px;">
+        👆 Веди пальцем / мышкой по экрану, чтобы осматриваться по классу
+      </div>
+      <div class="btn-grid" id="schoolButtons">
+        <button class="act-btn bad" onclick="throwPaper()">
+          <span>📄 Кинуть бумажку</span>
+          <span class="btn-sub">В класс / доску (+4% кармы)</span>
+        </button>
+        <button class="act-btn bad" id="phoneBtn" onclick="togglePhone()">
+          <span>📱 Сидеть в телефоне</span>
+          <span class="btn-sub">Прячь, когда смотрит!</span>
+        </button>
+        <button class="act-btn bad" onclick="disturbClass()">
+          <span>🗣️ Мешать соседу</span>
+          <span class="btn-sub">Шептаться и смешить (+5% кармы)</span>
+        </button>
+        <button class="act-btn good" id="writeBtn" onclick="toggleWriting()">
+          <span>✍️ Писать конспект</span>
+          <span class="btn-sub">Исправляться (-3% кармы)</span>
+        </button>
+      </div>
+
+      <div class="btn-grid" id="homeButtons" style="display:none;">
+        <button class="act-btn good" onclick="doHomework()">
+          <span>📚 Сделать ДЗ</span>
+          <span class="btn-sub">-8% кармы, +12% мама рада</span>
+        </button>
+        <button class="act-btn bad" onclick="skipHomework()">
+          <span>🎮 Забить и играть</span>
+          <span class="btn-sub">+7% кармы, мама грустит</span>
+        </button>
+        <button class="act-btn good" onclick="talkToMom()">
+          <span>💬 Поговорить с мамой</span>
+          <span class="btn-sub">Пообещать исправиться</span>
+        </button>
+        <button class="act-btn" onclick="nextDay()">
+          <span>😴 Лечь спать (След. день)</span>
+          <span class="btn-sub">Сохранить прогресс</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div id="startModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h1>🎒 Симулятор Школьника 3D</h1>
+      <p>Ты сидишь на последней парте. Уроки идут мимо, домашка не сделана, а мама расстроена твоими двойками. У тебя есть <b>10 учебных дней</b> (~1 час полного прохождения с автосохранением), чтобы решить свою судьбу.</p>
+      <div class="karma-legend">
+        <div>🟢 <b>0% – 35% Кармы:</b> Хорошая концовка (отличник, гордость мамы)</div>
+        <div>🟡 <b>36% – 64% Кармы:</b> Нейтральная концовка (еле вытянул на тройки)</div>
+        <div>🔴 <b>65% – 100% Кармы:</b> Плохая концовка (хулиган и педсовет)</div>
+        <div>💀 <b>3 замечания за урок:</b> Досрочное исключение из школы!</div>
+      </div>
+      <button class="primary-btn" onclick="startGame(false)">▶️ Начать игру</button>
+      <button id="continueBtn" class="secondary-btn" style="display:none;" onclick="startGame(true)">💾 Продолжить с сохранения</button>
+    </div>
+  </div>
+
+  <!-- Ending / Expulsion Modal -->
+  <div id="endModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <h1 id="endTitle">Концовка</h1>
+      <p id="endDesc"></p>
+      <div class="karma-legend" id="endStats"></div>
+      <button class="primary-btn" onclick="restartFromZero()">🔄 Сыграть заново</button>
+    </div>
+  </div>
+
+  <script>
+    // --- AUDIO SYSTEM (Web Audio API) ---
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.12) {
+      if (!soundEnabled) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playBell() {
+      playTone(880, 0.35, 'triangle', 0.15);
+      setTimeout(() => playTone(660, 0.5, 'triangle', 0.15), 250);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundBtn').textContent = soundEnabled ? '🔊 Звук' : '🔇 Без звука';
+    }
+
+    // --- GAME STATE ---
+    const defaultState = {
+      day: 1,
+      maxDays: 10,
+      phase: 'school', // 'school' | 'home'
+      karma: 55,       // 0..100 (0-35 good, 65-100 bad)
+      momMood: 40,     // 0..100
+      warnings: 0,
+      lessonTime: 0,
+      lessonDuration: 45, // seconds per school day (10 days + home scenes = full rich session)
+      homeworkDoneToday: false,
+      talkedToMomToday: false
+    };
+
+    let state = { ...defaultState };
+    let isPlaying = false;
+    let isUsingPhone = false;
+    let isWriting = false;
+
+    // Teacher AI state: 'board' (safe), 'warning' (about to turn), 'watching' (danger!)
+    let teacherState = 'board';
+    let teacherTimer = 5;
+
+    // Check existing save
+    if (localStorage.getItem('schoolboy_sim_save')) {
+      document.getElementById('continueBtn').style.display = 'block';
+    }
+
+    function saveGame() {
+      localStorage.setItem('schoolboy_sim_save', JSON.stringify(state));
+    }
+
+    function resetSave() {
+      localStorage.removeItem('schoolboy_sim_save');
+      location.reload();
+    }
+
+    // --- THREE.JS 3D SCENE SETUP ---
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1b2432);
+    scene.fog = new THREE.Fog(0x1b2432, 10, 28);
+
+    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 100);
+    // Player sits at back desk (z = 4.2, y = 1.45)
+    camera.position.set(0, 1.48, 4.2);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.72);
+    scene.add(ambientLight);
+    const dirLight = new THREE.DirectionalLight(0xfff5e4, 0.75);
+    dirLight.position.set(4, 9, 5);
+    scene.add(dirLight);
+
+    // Groups for School and Home scenes
+    const schoolGroup = new THREE.Group();
+    const homeGroup = new THREE.Group();
+    scene.add(schoolGroup);
+    scene.add(homeGroup);
+    homeGroup.visible = false;
+
+    // Helper mesh builder
+    function makeBox(w, h, d, color, x, y, z, parent) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.75 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      parent.add(mesh);
+      return mesh;
+    }
+
+    // --- BUILD 3D CLASSROOM ---
+    // Floor & Walls & Ceiling
+    makeBox(12, 0.2, 14, 0x8d6e63, 0, -0.1, 0, schoolGroup); // wooden floor
+    makeBox(12, 5, 0.2, 0xd7ccc8, 0, 2.5, -6.5, schoolGroup); // front wall
+    makeBox(12, 5, 0.2, 0xd7ccc8, 0, 2.5, 6.5, schoolGroup);  // back wall
+    makeBox(0.2, 5, 14, 0xcfd8dc, -6, 2.5, 0, schoolGroup);   // left wall
+    makeBox(0.2, 5, 14, 0xcfd8dc, 6, 2.5, 0, schoolGroup);    // right wall
+    makeBox(12, 0.2, 14, 0xf5f5f5, 0, 5, 0, schoolGroup);     // ceiling
+
+    // Windows on left wall
+    for (let z = -3.5; z <= 3.5; z += 3.5) {
+      makeBox(0.25, 2.1, 2.0, 0x81d4fa, -5.9, 2.4, z, schoolGroup);
+    }
+
+    // Green Chalkboard
+    makeBox(5.2, 1.9, 0.12, 0x1b5e20, 0, 2.3, -6.35, schoolGroup);
+    makeBox(5.4, 0.1, 0.2, 0x5d4037, 0, 1.32, -6.3, schoolGroup);
+
+    // Teacher's Desk
+    makeBox(2.2, 0.85, 1.0, 0x6d4c41, -2.5, 0.42, -4.8, schoolGroup);
+
+    // Teacher 3D Character
+    const teacherGroup = new THREE.Group();
+    teacherGroup.position.set(0, 0, -5.2);
+    schoolGroup.add(teacherGroup);
+    makeBox(0.65, 1.05, 0.4, 0x3949ab, 0, 0.95, 0, teacherGroup); // body
+    const teacherHead = makeBox(0.45, 0.45, 0.45, 0xffccbc, 0, 1.72, 0, teacherGroup); // head
+    // Glasses/eyes on front (+Z of teacherGroup)
+    makeBox(0.12, 0.08, 0.05, 0x111111, -0.11, 1.75, 0.23, teacherGroup);
+    makeBox(0.12, 0.08, 0.05, 0x111111, 0.11, 1.75, 0.23, teacherGroup);
+    // Hair bun on back (-Z)
+    makeBox(0.32, 0.32, 0.25, 0x4e342e, 0, 1.82, -0.25, teacherGroup);
+    teacherGroup.rotation.y = Math.PI; // facing board initially
+
+    // Student Desks & Classmates
+    const classmates = [];
+    const deskRows = [-2.2, 0.6, 3.3];
+    const deskCols = [-2.7, 0, 2.7];
+
+    deskRows.forEach((zPos, rIdx) => {
+      deskCols.forEach((xPos, cIdx) => {
+        // Desk top & legs
+        makeBox(1.5, 0.08, 0.8, 0xd4a373, xPos, 0.78, zPos, schoolGroup);
+        makeBox(0.08, 0.78, 0.08, 0x333333, xPos - 0.65, 0.39, zPos - 0.3, schoolGroup);
+        makeBox(0.08, 0.78, 0.08, 0x333333, xPos + 0.65, 0.39, zPos - 0.3, schoolGroup);
+
+        // Skip placing NPC at player's own back-center seat (rIdx === 2 && cIdx === 1)
+        if (!(rIdx === 2 && cIdx === 1)) {
+          const npc = new THREE.Group();
+          npc.position.set(xPos, 0, zPos + 0.45);
+          const shirtColors = [0xe53935, 0x43a047, 0xfb8c00, 0x8e24aa, 0x00acc1];
+          const col = shirtColors[(rIdx * 3 + cIdx) % shirtColors.length];
+          makeBox(0.55, 0.75, 0.35, col, 0, 0.85, 0, npc);
+          makeBox(0.38, 0.38, 0.38, 0xffdbac, 0, 1.44, 0, npc);
+          schoolGroup.add(npc);
+          classmates.push(npc);
+        }
+      });
+    });
+
+    // Player's own notebook & pen on back-center desk
+    const notebookMesh = makeBox(0.45, 0.03, 0.34, 0xbbdefb, -0.22, 0.84, 3.35, schoolGroup);
+    const deskPhoneMesh = makeBox(0.16, 0.02, 0.28, 0x111827, 0.28, 0.84, 3.45, schoolGroup);
+
+    // --- BUILD 3D HOME BEDROOM ---
+    makeBox(9, 0.2, 9, 0x6d4c41, 0, -0.1, 0, homeGroup); // floor
+    makeBox(9, 4.5, 0.2, 0xffe0b2, 0, 2.25, -4.5, homeGroup); // front wall
+    makeBox(0.2, 4.5, 9, 0xffcc80, -4.5, 2.25, 0, homeGroup);
+    makeBox(0.2, 4.5, 9, 0xffcc80, 4.5, 2.25, 0, homeGroup);
+    // Bed
+    makeBox(2.2, 0.6, 3.2, 0x3949ab, -2.5, 0.3, -2.2, homeGroup);
+    makeBox(1.8, 0.25, 0.7, 0xffffff, -2.5, 0.65, -3.3, homeGroup);
+    // Study Desk + PC/Console TV
+    makeBox(2.4, 0.8, 1.1, 0x8d6e63, 1.8, 0.4, -3.5, homeGroup);
+    makeBox(1.3, 0.8, 0.1, 0x111111, 1.8, 1.35, -3.8, homeGroup); // Monitor/TV
+    // Mom 3D figure standing near door
+    const momGroup = new THREE.Group();
+    momGroup.position.set(-0.3, 0, -2.6);
+    makeBox(0.65, 1.05, 0.4, 0xd81b60, 0, 0.95, 0, momGroup);
+    makeBox(0.42, 0.42, 0.42, 0xffccbc, 0, 1.7, 0, momGroup);
+    homeGroup.add(momGroup);
+
+    // --- PAPER BALLS PROJECTILES ---
+    const paperBalls = [];
+    const paperGeo = new THREE.DodecahedronGeometry(0.11, 0);
+    const paperMat = new THREE.MeshStandardMaterial({ color: 0xf8f9fa, roughness: 0.9 });
+
+    // --- CAMERA LOOK CONTROLS (Touch & Mouse Drag) ---
+    let yaw = 0;
+    let pitch = -0.08;
+    let isDragging = false;
+    let prevX = 0;
+    let prevY = 0;
+
+    function updateCameraRotation() {
+      yaw = Math.max(-1.15, Math.min(1.15, yaw));
+      pitch = Math.max(-0.55, Math.min(0.45, pitch));
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isDragging = true;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      prevX = e.clientX;
+      prevY = e.clientY;
+      yaw -= dx * 0.0045;
+      pitch -= dy * 0.0045;
+      updateCameraRotation();
+    });
+    window.addEventListener('pointerup', () => { isDragging = false; });
+
+    // --- UI HELPERS ---
+    let toastTimeout = null;
+    function showToast(msg, duration = 2200) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => { el.style.opacity = '0'; }, duration);
+    }
+
+    function updateHUD() {
+      state.karma = Math.max(0, Math.min(100, Math.round(state.karma)));
+      state.momMood = Math.max(0, Math.min(100, Math.round(state.momMood)));
+
+      document.getElementById('dayNum').textContent = state.day;
+      document.getElementById('phaseLabel').textContent = state.phase === 'school' ? '🏫 Урок' : '🏠 Дома (Вечер)';
+      document.getElementById('karmaVal').textContent = state.karma;
+      document.getElementById('karmaFill').style.width = state.karma + '%';
+
+      document.getElementById('momVal').textContent = state.momMood;
+      document.getElementById('momFill').style.width = state.momMood + '%';
+
+      document.getElementById('warningsVal').textContent = state.warnings;
+      const prog = state.phase === 'school' ? Math.min(100, (state.lessonTime / state.lessonDuration) * 100) : 100;
+      document.getElementById('lessonProgressFill').style.width = prog + '%';
+
+      const statusEl = document.getElementById('teacherStatus');
+      if (state.phase === 'home') {
+        statusEl.className = 'status-safe';
+        statusEl.textContent = state.momMood < 45 ? '👩 Мама расстроена из-за оценок...' : '👩 Мама надеется, что ты взялся за ум';
+      } else {
+        if (teacherState === 'board') {
+          statusEl.className = 'status-safe';
+          statusEl.textContent = '👩‍🏫 Учитель пишет на доске (Можно действовать)';
+        } else if (teacherState === 'warning') {
+          statusEl.className = 'status-warn';
+          statusEl.textContent = '⚠️ Учитель оборачивается! Прячь телефон!';
+        } else {
+          statusEl.className = 'status-danger';
+          statusEl.textContent = '👀 УЧИТЕЛЬ СМОТРИТ НА КЛАСС!';
+        }
+      }
+    }
+
+    // --- GAMEPLAY ACTIONS (SCHOOL) ---
+    function addWarning(reason) {
+      state.warnings++;
+      state.karma = Math.min(100, state.karma + 8);
+      state.momMood = Math.max(0, state.momMood - 10);
+      playTone(180, 0.4, 'sawtooth', 0.18);
+      showToast(`🚨 Спалили! ${reason} (Замечание ${state.warnings}/3)`, 2600);
+      updateHUD();
+
+      if (state.warnings >= 3) {
+        triggerEnding('expelled');
+      }
+    }
+
+    function throwPaper() {
+      if (state.phase !== 'school') return;
+      playTone(520, 0.12, 'sine', 0.1);
+
+      const ball = new THREE.Mesh(paperGeo, paperMat);
+      ball.position.set(0, 1.35, 3.6);
+      // Launch along camera direction
+      const dir = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+      ball.userData.vel = new THREE.Vector3(dir.x * 11, dir.y * 11 + 3.2, dir.z * 11);
+      schoolGroup.add(ball);
+      paperBalls.push(ball);
+
+      if (teacherState === 'watching') {
+        addWarning('Бросок бумажки на глазах у учителя!');
+      } else {
+        state.karma += 4;
+        state.momMood -= 2;
+        showToast('📄 Меткий бросок! Одноклассники хихикают (+4% кармы)');
+        updateHUD();
+      }
+    }
+
+    function togglePhone(forceState) {
+      if (state.phase !== 'school') return;
+      isUsingPhone = typeof forceState === 'boolean' ? forceState : !isUsingPhone;
+      if (isUsingPhone) {
+        isWriting = false;
+        document.getElementById('writeBtn').classList.remove('active-mode');
+        document.getElementById('phoneOverlay').style.display = 'flex';
+        document.getElementById('phoneBtn').classList.add('active-mode');
+        deskPhoneMesh.visible = false;
+        playTone(740, 0.1, 'sine', 0.08);
+      } else {
+        document.getElementById('phoneOverlay').style.display = 'none';
+        document.getElementById('phoneBtn').classList.remove('active-mode');
+        deskPhoneMesh.visible = true;
+      }
+    }
+
+    const phoneMemes = [
+      { icon: '🎮', text: 'Тащишь катку в Brawl Stars!' },
+      { icon: '😂', text: 'Смотришь мемы с котами' },
+      { icon: '💬', text: 'Переписываешься в чате класса' },
+      { icon: '🕹️', text: 'Тестишь SamirsVibecodeGames' }
+    ];
+
+    function tapPhoneGame() {
+      if (!isUsingPhone || state.phase !== 'school') return;
+      const item = phoneMemes[Math.floor(Math.random() * phoneMemes.length)];
+      document.getElementById('phoneIcon').textContent = item.icon;
+      document.getElementById('phoneText').textContent = item.text;
+      playTone(620 + Math.random() * 200, 0.08, 'triangle', 0.08);
+
+      if (teacherState === 'watching') {
+        togglePhone(false);
+        addWarning('Засекли со смартфоном на уроке!');
+      } else {
+        state.karma += 2;
+        updateHUD();
+      }
+    }
+
+    function disturbClass() {
+      if (state.phase !== 'school') return;
+      playTone(300, 0.18, 'square', 0.08);
+      // Bounce random classmate
+      const npc = classmates[Math.floor(Math.random() * classmates.length)];
+      if (npc) npc.position.y = 0.25;
+
+      if (teacherState === 'watching') {
+        addWarning('Разговоры и срыв урока!');
+      } else {
+        state.karma += 5;
+        state.momMood -= 3;
+        showToast('🗣️ Пошутил на весь задний ряд (+5% кармы)');
+        updateHUD();
+      }
+    }
+
+    function toggleWriting() {
+      if (state.phase !== 'school') return;
+      isWriting = !isWriting;
+      if (isWriting) {
+        togglePhone(false);
+        document.getElementById('writeBtn').classList.add('active-mode');
+        showToast('✍️ Ты начал переписывать тему с доски...');
+      } else {
+        document.getElementById('writeBtn').classList.remove('active-mode');
+      }
+    }
+
+    // --- TRANSITION TO HOME & HOME ACTIONS ---
+    function switchToHome() {
+      playBell();
+      state.phase = 'home';
+      isUsingPhone = false;
+      isWriting = false;
+      togglePhone(false);
+      document.getElementById('writeBtn').classList.remove('active-mode');
+
+      schoolGroup.visible = false;
+      homeGroup.visible = true;
+      camera.position.set(0, 1.5, 2.2);
+      yaw = 0;
+      pitch = -0.05;
+      updateCameraRotation();
+
+      document.getElementById('schoolButtons').style.display = 'none';
+      document.getElementById('homeButtons').style.display = 'grid';
+
+      state.homeworkDoneToday = false;
+      state.talkedToMomToday = false;
+      saveGame();
+      updateHUD();
+      showToast('🔔 Звенит звонок! Ты вернулся домой.', 2800);
+    }
+
+    function doHomework() {
+      if (state.homeworkDoneToday) {
+        showToast('✅ Ты уже сделал все уроки на сегодня!');
+        return;
+      }
+      state.homeworkDoneToday = true;
+      state.karma -= 8;
+      state.momMood += 14;
+      playTone(580, 0.2, 'sine', 0.1);
+      showToast('📚 Домашка сделана! Мама заметно повеселела (-8% кармы)');
+      saveGame();
+      updateHUD();
+    }
+
+    function skipHomework() {
+      if (state.homeworkDoneToday) {
+        showToast('Ты уже всё сделал, можно просто отдохнуть!');
+        return;
+      }
+      state.homeworkDoneToday = true;
+      state.karma += 7;
+      state.momMood -= 12;
+      playTone(240, 0.25, 'sawtooth', 0.1);
+      showToast('🎮 Просидел за играми до ночи. Мама снова расстроена (+7% кармы)');
+      saveGame();
+      updateHUD();
+    }
+
+    function talkToMom() {
+      if (state.talkedToMomToday) {
+        showToast('👩 Мама: «Иди готовься к завтрашним урокам, сынок.»');
+        return;
+      }
+      state.talkedToMomToday = true;
+      if (state.karma <= 40) {
+        state.momMood += 10;
+        showToast('👩 Мама: «Вижу, ты стараешься! Так держать!» (+10% настроение)');
+      } else {
+        state.momMood += 4;
+        state.karma -= 2;
+        showToast('👩 Мама: «Я очень переживаю за твои оценки... Пожалуйста, подтянись.»');
+      }
+      saveGame();
+      updateHUD();
+    }
+
+    function nextDay() {
+      if (state.day >= state.maxDays) {
+        triggerEnding('final');
+        return;
+      }
+      state.day++;
+      state.phase = 'school';
+      state.warnings = 0;
+      state.lessonTime = 0;
+      teacherState = 'board';
+      teacherTimer = 5;
+
+      homeGroup.visible = false;
+      schoolGroup.visible = true;
+      camera.position.set(0, 1.48, 4.2);
+      yaw = 0;
+      pitch = -0.08;
+      updateCameraRotation();
+
+      document.getElementById('homeButtons').style.display = 'none';
+      document.getElementById('schoolButtons').style.display = 'grid';
+
+      playBell();
+      saveGame();
+      updateHUD();
+      showToast(`🏫 День ${state.day} из ${state.maxDays}. Урок начался!`);
+    }
+
+    // --- ENDINGS ---
+    function triggerEnding(type) {
+      isPlaying = false;
+      localStorage.removeItem('schoolboy_sim_save');
+      document.getElementById('hud').style.display = 'none';
+      const modal = document.getElementById('endModal');
+      const title = document.getElementById('endTitle');
+      const desc = document.getElementById('endDesc');
+      const stats = document.getElementById('endStats');
+
+      if (type === 'expelled') {
+        title.textContent = '💀 ИСКЛЮЧЕНИЕ ИЗ ШКОЛЫ';
+        desc.textContent = 'Ты набрал 3 замечания за один урок! Учительница отвела тебя к директору, вызвали маму, и тебя отчислили за срыв занятий.';
+      } else if (state.karma <= 35) {
+        title.textContent = '🏆 ХОРОШАЯ КОНЦОВКА: Гордость школы!';
+        desc.textContent = 'Ты взялся за ум, перестал срывать уроки и исправил все двойки! Мама счастлива и в честь окончания четверти исполнила твою мечту.';
+      } else if (state.karma >= 65) {
+        title.textContent = '🔥 ПЛОХАЯ КОНЦОВКА: Главный хулиган';
+        desc.textContent = 'Ты так и не взялся за тетради: бумажки, телефон на уроках и невыполненное ДЗ привели к педсовету и постановке на учёт. Мама в отчаянии.';
+      } else {
+        title.textContent = '😐 НЕЙТРАЛЬНАЯ КОНЦОВКА: Еле на тройки';
+        desc.textContent = 'Тебя не исключили, но и отличником ты не стал. Четверть закрыта на тройки — мама вздыхает, но надеется на лучшее.';
+      }
+
+      stats.innerHTML = `
+        <div>📊 Итоговая карма: <b>${state.karma}%</b></div>
+        <div>👩 Настроение мамы: <b>${state.momMood}%</b></div>
+        <div>📅 Прожито дней: <b>${state.day} / ${state.maxDays}</b></div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    function startGame(loadSave) {
+      initAudio();
+      if (loadSave) {
+        const saved = JSON.parse(localStorage.getItem('schoolboy_sim_save'));
+        if (saved) state = { ...defaultState, ...saved };
+      } else {
+        state = { ...defaultState };
+      }
+
+      document.getElementById('startModal').style.display = 'none';
+      document.getElementById('hud').style.display = 'flex';
+
+      if (state.phase === 'home') {
+        switchToHome();
+      } else {
+        schoolGroup.visible = true;
+        homeGroup.visible = false;
+        document.getElementById('homeButtons').style.display = 'none';
+        document.getElementById('schoolButtons').style.display = 'grid';
+      }
+
+      isPlaying = true;
+      updateCameraRotation();
+      updateHUD();
+    }
+
+    function restartFromZero() {
+      localStorage.removeItem('schoolboy_sim_save');
+      location.reload();
+    }
+
+    // --- MAIN ANIMATION & GAME LOOP ---
+    let lastTime = performance.now();
+    let writeTick = 0;
+    let phoneTick = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (isPlaying && state.phase === 'school') {
+        // Lesson timer
+        state.lessonTime += dt;
+        if (state.lessonTime >= state.lessonDuration) {
+          switchToHome();
+        }
+
+        // Teacher AI cycle
+        teacherTimer -= dt;
+        if (teacherTimer <= 0) {
+          if (teacherState === 'board') {
+            teacherState = 'warning';
+            teacherTimer = 1.6;
+            playTone(440, 0.15, 'sine', 0.08);
+          } else if (teacherState === 'warning') {
+            teacherState = 'watching';
+            teacherTimer = 2.6 + Math.random() * 1.8;
+            // Check if player currently holds phone!
+            if (isUsingPhone) {
+              togglePhone(false);
+              addWarning('Не успел спрятать телефон под парту!');
+            }
+          } else {
+            teacherState = 'board';
+            teacherTimer = 4.0 + Math.random() * 2.5;
+          }
+          updateHUD();
+        }
+
+        // Rotate teacher smoothly
+        const targetRot = teacherState === 'board' ? Math.PI : (teacherState === 'warning' ? Math.PI * 0.5 : 0);
+        teacherGroup.rotation.y += (targetRot - teacherGroup.rotation.y) * Math.min(1, dt * 8);
+        teacherGroup.position.x = Math.sin(now * 0.0012) * 1.6;
+
+        // Writing mode progress
+        if (isWriting) {
+          writeTick += dt;
+          notebookMesh.rotation.z = Math.sin(now * 0.02) * 0.05;
+          if (writeTick >= 2.2) {
+            writeTick = 0;
+            state.karma -= 3;
+            state.momMood += 2;
+            playTone(700, 0.05, 'sine', 0.04);
+            updateHUD();
+          }
+        } else {
+          notebookMesh.rotation.z = 0;
+        }
+
+        // Passive phone karma gain
+        if (isUsingPhone) {
+          phoneTick += dt;
+          if (phoneTick >= 2.0) {
+            phoneTick = 0;
+            state.karma += 2;
+            updateHUD();
+          }
+        }
+
+        // Paper ball physics
+        for (let i = paperBalls.length - 1; i >= 0; i--) {
+          const b = paperBalls[i];
+          b.userData.vel.y -= 16 * dt;
+          b.position.addScaledVector(b.userData.vel, dt);
+          b.rotation.x += 6 * dt;
+          b.rotation.y += 6 * dt;
+          if (b.position.y < 0.1 || b.position.z < -6.3) {
+            schoolGroup.remove(b);
+            paperBalls.splice(i, 1);
+          }
+        }
+
+        // Settle bouncing classmates
+        classmates.forEach((npc) => {
+          if (npc.position.y > 0) {
+            npc.position.y = Math.max(0, npc.position.y - 1.5 * dt);
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
