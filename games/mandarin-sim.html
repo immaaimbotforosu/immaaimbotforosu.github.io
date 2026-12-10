@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Симулятор кушанья мандаринов — SamirsVibecodeGames</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      margin: 0;
+      padding: 0;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at top, #1b2a4a 0%, #090d16 80%);
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+      color: #fff;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      z-index: 10;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .stat {
+      font-size: 14px;
+      font-weight: 800;
+      margin: 2px 0;
+    }
+    .stat span {
+      color: #fbbf24;
+    }
+    .bar-bg {
+      width: 150px;
+      height: 11px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    #vibeFill {
+      width: 15%;
+      height: 100%;
+      background: linear-gradient(90deg, #f97316, #facc15, #4ade80);
+      transition: width 0.2s ease;
+    }
+    .hint-pill {
+      align-self: center;
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 12, 22, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+    .card {
+      background: #141c2e;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 20px;
+      max-width: 440px;
+      width: 100%;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.75);
+    }
+    .card h1 {
+      font-size: 24px;
+      color: #fb923c;
+      margin-bottom: 10px;
+    }
+    .card p {
+      font-size: 14px;
+      color: #d1d5db;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    .rules {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+    .btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.45);
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .tiny-btn {
+      pointer-events: auto;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 11px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+
+  <div id="hud" style="display:none;">
+    <div class="top-bar">
+      <div class="panel">
+        <div class="stat">🍊 Съедено мандаринов: <span id="scoreVal">0</span></div>
+        <div class="stat">🏆 Рекорд: <span id="bestVal">0</span></div>
+        <div class="stat">🔥 Комбо: <span id="comboVal">x1</span></div>
+        <button class="tiny-btn" id="soundBtn" onclick="toggleSound()">🔊 Звук</button>
+      </div>
+
+      <div class="panel">
+        <div class="stat">⏱️ Время: <span id="timeVal">60</span>с</div>
+        <div class="stat">🎄 Новогодний вайб: <span id="vibeVal">15</span>%</div>
+        <div class="bar-bg"><div id="vibeFill"></div></div>
+      </div>
+    </div>
+
+    <div class="hint-pill" id="stageHint">
+      👆 Свайпай или тапай по мандарину, чтобы снять кожуру!
+    </div>
+  </div>
+
+  <!-- Start Modal -->
+  <div class="modal" id="startModal">
+    <div class="card">
+      <div style="font-size:52px; margin-bottom:6px;">🍊🎄</div>
+      <h1>Симулятор кушанья мандаринов</h1>
+      <p>Новогодний спецвыпуск! Почисти и съешь как можно больше мандаринов за 60 секунд, чтобы зарядить новогодний вайб на 100%.</p>
+      <div class="rules">
+        <div>1️⃣ <b>Свайпай / три пальцем:</b> счищай кожуру с мандарина.</div>
+        <div>2️⃣ <b>Тапай по долькам:</b> кушай сочные дольки (не нажимай на чёрные косточки!).</div>
+        <div>3️⃣ <b>Золотой мандарин:</b> даёт +5 секунд и x3 очков!</div>
+      </div>
+      <button class="btn" onclick="startGame()">🍊 Начать пир!</button>
+    </div>
+  </div>
+
+  <!-- End Modal -->
+  <div class="modal" id="endModal" style="display:none;">
+    <div class="card">
+      <div style="font-size:52px; margin-bottom:6px;" id="endEmoji">🎆</div>
+      <h1 id="endTitle">Время вышло!</h1>
+      <p id="endDesc"></p>
+      <div class="rules" id="endStats"></div>
+      <button class="btn" onclick="startGame()">🔄 Съесть ещё партию!</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+
+    let W = 0, H = 0;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // --- AUDIO ---
+    let audioCtx = null;
+    let soundOn = true;
+    function initAudio() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function playTone(freq, dur, type = 'sine', vol = 0.12) {
+      if (!soundOn) return;
+      initAudio();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundBtn').textContent = soundOn ? '🔊 Звук' : '🔇 Без звука';
+    }
+
+    // --- SNOWFLAKES ---
+    const snow = Array.from({ length: 55 }, () => ({
+      x: Math.random() * 2000,
+      y: Math.random() * 1200,
+      r: 1.5 + Math.random() * 3,
+      s: 25 + Math.random() * 45
+    }));
+
+    // --- GAME VARIABLES ---
+    let playing = false;
+    let score = 0;
+    let bestScore = Number(localStorage.getItem('mandarin_best') || 0);
+    let combo = 1;
+    let timeLeft = 60;
+    let vibe = 15;
+
+    let mandarin = null;
+    let particles = [];
+    let floatingTexts = [];
+    let pointerDown = false;
+    let lastPx = 0, lastPy = 0;
+
+    function spawnMandarin() {
+      const isGolden = Math.random() < 0.18;
+      const sliceCount = 8;
+      const seedIndex = Math.floor(Math.random() * sliceCount); // 1 slice has a seed!
+      const slices = [];
+      for (let i = 0; i < sliceCount; i++) {
+        slices.push({
+          index: i,
+          eaten: false,
+          hasSeed: !isGolden && i === seedIndex,
+          popOffset: 0
+        });
+      }
+      mandarin = {
+        x: W / 2,
+        y: H * 0.52,
+        r: Math.min(W, H) * 0.22,
+        scale: 0.1,
+        stage: 'peel', // 'peel' | 'eat'
+        peelProgress: 0, // 0..100
+        isGolden,
+        slices,
+        wobble: 0
+      };
+      updateHint();
+    }
+
+    function updateHint() {
+      const el = document.getElementById('stageHint');
+      if (!mandarin) return;
+      if (mandarin.stage === 'peel') {
+        el.textContent = mandarin.isGolden
+          ? '✨ ЗОЛОТОЙ МАНДАРИН! Быстро счищай кожуру!'
+          : '👆 Свайпай или тапай по мандарину, чтобы почистить!';
+      } else {
+        el.textContent = '😋 Тапай по долькам! Осторожно: чёрная косточка сбивает комбо!';
+      }
+    }
+
+    function spawnParticles(x, y, color, count = 12) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 80 + Math.random() * 220;
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 60,
+          r: 4 + Math.random() * 6,
+          color,
+          life: 0.6 + Math.random() * 0.3
+        });
+      }
+    }
+
+    function addFloatText(x, y, text, color = '#fde047') {
+      floatingTexts.push({ x, y, text, color, life: 0.9 });
+    }
+
+    function peelStep(amount, px, py) {
+      if (!mandarin || mandarin.stage !== 'peel') return;
+      mandarin.peelProgress = Math.min(100, mandarin.peelProgress + amount);
+      mandarin.wobble = 0.18;
+      spawnParticles(px, py, mandarin.isGolden ? '#fde047' : '#fb923c', 5);
+      playTone(320 + mandarin.peelProgress * 3, 0.06, 'triangle', 0.08);
+
+      if (mandarin.peelProgress >= 100) {
+        mandarin.stage = 'eat';
+        spawnParticles(mandarin.x, mandarin.y, '#fed7aa', 18);
+        playTone(620, 0.14, 'sine', 0.12);
+        updateHint();
+      }
+    }
+
+    function handleInteract(px, py, isSwipe) {
+      if (!playing || !mandarin) return;
+      const dx = px - mandarin.x;
+      const dy = py - mandarin.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > mandarin.r * 1.25) return;
+
+      if (mandarin.stage === 'peel') {
+        peelStep(isSwipe ? 14 : 24, px, py);
+      } else if (mandarin.stage === 'eat' && !isSwipe) {
+        // Determine which slice was tapped
+        let angle = Math.atan2(dy, dx);
+        if (angle < 0) angle += Math.PI * 2;
+        const sliceArc = (Math.PI * 2) / mandarin.slices.length;
+        const idx = Math.floor(angle / sliceArc);
+        const s = mandarin.slices[idx];
+
+        if (s && !s.eaten) {
+          if (s.hasSeed) {
+            // Bit a seed!
+            s.hasSeed = false;
+            combo = 1;
+            vibe = Math.max(0, vibe - 6);
+            mandarin.wobble = 0.35;
+            playTone(150, 0.3, 'sawtooth', 0.16);
+            spawnParticles(px, py, '#1f2937', 14);
+            addFloatText(px, py - 20, '😖 Косточка! Комбо x1', '#f87171');
+          } else {
+            s.eaten = true;
+            mandarin.wobble = 0.15;
+            const mult = mandarin.isGolden ? 3 : 1;
+            vibe = Math.min(100, vibe + 2 * mult);
+            playTone(540 + idx * 35, 0.09, 'sine', 0.11);
+            spawnParticles(px, py, mandarin.isGolden ? '#fef08a' : '#fdba74', 10);
+            addFloatText(px, py - 15, mandarin.isGolden ? '✨ Ням! x3' : '😋 Ням!', '#4ade80');
+
+            // Check if all slices eaten
+            if (mandarin.slices.every(sl => sl.eaten)) {
+              score += 1 * mult;
+              combo = Math.min(10, combo + 1);
+              if (mandarin.isGolden) {
+                timeLeft += 5;
+                addFloatText(mandarin.x, mandarin.y - 40, '+5 СЕК! ЗОЛОТОЙ!', '#facc15');
+              } else {
+                addFloatText(mandarin.x, mandarin.y - 40, `+1 Мандарин! (Комбо x${combo})`, '#fbbf24');
+              }
+              playTone(780, 0.18, 'triangle', 0.14);
+              if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('mandarin_best', String(bestScore));
+              }
+              spawnMandarin();
+            }
+          }
+          updateHUD();
+        }
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      initAudio();
+      pointerDown = true;
+      lastPx = e.clientX;
+      lastPy = e.clientY;
+      handleInteract(e.clientX, e.clientY, false);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerDown) return;
+      const d = Math.hypot(e.clientX - lastPx, e.clientY - lastPy);
+      if (d > 14) {
+        lastPx = e.clientX;
+        lastPy = e.clientY;
+        handleInteract(e.clientX, e.clientY, true);
+      }
+    });
+
+    window.addEventListener('pointerup', () => { pointerDown = false; });
+
+    function updateHUD() {
+      document.getElementById('scoreVal').textContent = score;
+      document.getElementById('bestVal').textContent = bestScore;
+      document.getElementById('comboVal').textContent = 'x' + combo;
+      document.getElementById('timeVal').textContent = Math.max(0, Math.ceil(timeLeft));
+      document.getElementById('vibeVal').textContent = Math.round(vibe);
+      document.getElementById('vibeFill').style.width = vibe + '%';
+    }
+
+    function startGame() {
+      initAudio();
+      score = 0;
+      combo = 1;
+      timeLeft = 60;
+      vibe = 15;
+      particles = [];
+      floatingTexts = [];
+      document.getElementById('startModal').style.display = 'none';
+      document.getElementById('endModal').style.display = 'none';
+      document.getElementById('hud').style.display = 'flex';
+      playing = true;
+      spawnMandarin();
+      updateHUD();
+    }
+
+    function finishGame() {
+      playing = false;
+      document.getElementById('hud').style.display = 'none';
+      const modal = document.getElementById('endModal');
+      const emoji = document.getElementById('endEmoji');
+      const title = document.getElementById('endTitle');
+      const desc = document.getElementById('endDesc');
+      const stats = document.getElementById('endStats');
+
+      if (vibe >= 90) {
+        emoji.textContent = '🎆🍊🏆';
+        title.textContent = 'Легенда Нового Года!';
+        desc.textContent = 'Ты зарядил новогоднее настроение на максимум! Мандариновый аромат стоит на всю квартиру.';
+      } else if (vibe >= 50) {
+        emoji.textContent = '🎄🍊';
+        title.textContent = 'Отличный перекус!';
+        desc.textContent = 'Хорошая разминка перед боем курантов, но можно съесть ещё больше!';
+      } else {
+        emoji.textContent = '❄️😅';
+        title.textContent = 'Маловато мандаринов!';
+        desc.textContent = 'Праздничный вайб только начал разгоняться — попробуй чистить быстрее и не попадаться на косточки.';
+      }
+
+      stats.innerHTML = `
+        <div>🍊 Съедено мандаринов: <b>${score}</b></div>
+        <div>🏆 Личный рекорд: <b>${bestScore}</b></div>
+        <div>🎄 Новогодний вайб: <b>${Math.round(vibe)}%</b></div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    // --- RENDER LOOP ---
+    let lastTime = performance.now();
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.1, (now - lastTime) / 1000);
+      lastTime = now;
+
+      ctx.clearRect(0, 0, W, H);
+
+      // Snow background
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+      for (const f of snow) {
+        f.y += f.s * dt;
+        f.x += Math.sin(now * 0.001 + f.y * 0.01) * 14 * dt;
+        if (f.y > H) { f.y = -10; f.x = Math.random() * W; }
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (playing) {
+        timeLeft -= dt;
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateHUD();
+          finishGame();
+        } else {
+          updateHUD();
+        }
+      }
+
+      // Draw plate
+      const cx = W / 2;
+      const cy = H * 0.52;
+      const plateR = Math.min(W, H) * 0.29;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, plateR, 0, Math.PI * 2);
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.stroke();
+      ctx.restore();
+
+      // Draw mandarin
+      if (mandarin) {
+        mandarin.x = cx;
+        mandarin.y = cy;
+        mandarin.r = Math.min(W, H) * 0.22;
+        mandarin.scale += (1 - mandarin.scale) * Math.min(1, dt * 12);
+        mandarin.wobble *= Math.pow(0.05, dt);
+
+        ctx.save();
+        ctx.translate(mandarin.x, mandarin.y);
+        const s = mandarin.scale + Math.sin(now * 0.04) * mandarin.wobble;
+        ctx.scale(s, s);
+
+        if (mandarin.stage === 'peel') {
+          // Whole unpeeled mandarin with peel progress arc
+          const grad = ctx.createRadialGradient(-mandarin.r * 0.3, -mandarin.r * 0.3, 10, 0, 0, mandarin.r);
+          if (mandarin.isGolden) {
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.6, '#facc15');
+            grad.addColorStop(1, '#ca8a04');
+          } else {
+            grad.addColorStop(0, '#fdba74');
+            grad.addColorStop(0.55, '#f97316');
+            grad.addColorStop(1, '#c2410c');
+          }
+          ctx.beginPath();
+          ctx.arc(0, 0, mandarin.r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          // Pores texture
+          ctx.fillStyle = 'rgba(124, 45, 18, 0.22)';
+          for (let i = 0; i < 18; i++) {
+            const a = i * 2.1;
+            const rr = (i % 4 + 1) * mandarin.r * 0.18;
+            ctx.beginPath();
+            ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Green leaf on top
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath();
+          ctx.ellipse(14, -mandarin.r * 0.85, 22, 10, -0.4, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Peel ring indicator
+          ctx.beginPath();
+          ctx.arc(0, 0, mandarin.r + 12, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * (mandarin.peelProgress / 100)));
+          ctx.lineWidth = 8;
+          ctx.strokeStyle = '#4ade80';
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        } else {
+          // Peeled slices!
+          const count = mandarin.slices.length;
+          const arc = (Math.PI * 2) / count;
+          mandarin.slices.forEach((sl, i) => {
+            if (sl.eaten) return;
+            const start = i * arc + 0.05;
+            const end = (i + 1) * arc - 0.05;
+            const mid = (start + end) / 2;
+            const ox = Math.cos(mid) * 6;
+            const oy = Math.sin(mid) * 6;
+
+            ctx.beginPath();
+            ctx.moveTo(ox, oy);
+            ctx.arc(ox, oy, mandarin.r * 0.92, start, end);
+            ctx.closePath();
+            ctx.fillStyle = mandarin.isGolden ? '#fde047' : '#fb923c';
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#fff7ed';
+            ctx.stroke();
+
+            // Seed if present
+            if (sl.hasSeed) {
+              const sx = ox + Math.cos(mid) * mandarin.r * 0.52;
+              const sy = oy + Math.sin(mid) * mandarin.r * 0.52;
+              ctx.beginPath();
+              ctx.ellipse(sx, sy, 8, 5, mid, 0, Math.PI * 2);
+              ctx.fillStyle = '#111827';
+              ctx.fill();
+            }
+          });
+
+          // Center white pith
+          ctx.beginPath();
+          ctx.arc(0, 0, mandarin.r * 0.16, 0, Math.PI * 2);
+          ctx.fillStyle = '#fff7ed';
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        p.vy += 380 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // Floating text
+      for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.life -= dt;
+        ft.y -= 45 * dt;
+        if (ft.life <= 0) {
+          floatingTexts.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = '800 18px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
