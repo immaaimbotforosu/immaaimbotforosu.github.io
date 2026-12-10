@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Симулятор Вайбкодера | SamirsVibecodeGames</title>
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --card: #151a24;
+            --border: #263042;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --green: #10b981;
+            --red: #ef4444;
+            --yellow: #f59e0b;
+            --blue: #3b82f6;
+            --purple: #a855f7;
+            --cyan: #06b6d4;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 85px;
+        }
+
+        .header {
+            background: rgba(21, 26, 36, 0.96);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .game-title {
+            font-size: 17px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge-rank {
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .stat-box {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .stat-val {
+            font-size: 13px;
+            font-weight: 800;
+            margin-top: 2px;
+        }
+
+        .c-green { color: var(--green); }
+        .c-yellow { color: var(--yellow); }
+        .c-blue { color: var(--blue); }
+        .c-purple { color: var(--purple); }
+        .c-red { color: var(--red); }
+        .c-cyan { color: var(--cyan); }
+
+        .container {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 14px;
+        }
+
+        /* Карточка текущего проекта */
+        .project-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+
+        .proj-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .proj-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .proj-sub {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .progress-wrap {
+            margin-bottom: 12px;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .bar-bg {
+            width: 100%;
+            height: 10px;
+            background: var(--bg);
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.25s ease;
+        }
+
+        .fill-code { background: linear-gradient(90deg, var(--blue), var(--cyan)); }
+        .fill-spaghetti { background: linear-gradient(90deg, var(--yellow), var(--red)); }
+
+        /* Окно терминала / чата с ИИ */
+        .terminal-box {
+            background: #07090d;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-family: "Courier New", Courier, monospace;
+            font-size: 12px;
+            color: #38bdf8;
+            min-height: 76px;
+            max-height: 115px;
+            overflow-y: auto;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .term-line { margin-bottom: 4px; }
+        .term-err { color: #f87171; }
+        .term-ok { color: #4ade80; }
+        .term-warn { color: #fbbf24; }
+
+        /* Кнопки действий */
+        .action-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 11px 12px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            text-align: center;
+        }
+
+        .btn:active { transform: scale(0.96); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .btn-sub {
+            font-size: 10px;
+            font-weight: 500;
+            opacity: 0.85;
+        }
+
+        .btn-vibe {
+            background: linear-gradient(135deg, var(--purple), var(--blue));
+            color: #fff;
+            grid-column: span 2;
+            padding: 14px;
+            font-size: 15px;
+        }
+
+        .btn-fix { background: #1e293b; border: 1px solid var(--yellow); color: var(--yellow); }
+        .btn-drink { background: #1e293b; border: 1px solid var(--cyan); color: var(--cyan); }
+        .btn-release {
+            background: var(--green);
+            color: #052e16;
+            grid-column: span 2;
+            padding: 13px;
+            font-size: 14px;
+        }
+
+        .btn-sm {
+            padding: 7px 12px;
+            font-size: 12px;
+            flex-direction: row;
+        }
+
+        .btn-primary { background: var(--blue); color: #fff; }
+        .btn-red { background: var(--red); color: #fff; }
+
+        /* Карточки апгрейдов и релизов */
+        .upgrade-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .item-title { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+        .item-desc { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+        .tag {
+            font-size: 10px;
+            padding: 2px 6px;
+            border-radius: 5px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        /* Нижняя навигация */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(21, 26, 36, 0.98);
+            border-top: 1px solid var(--border);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding: 7px 4px;
+            z-index: 100;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            color: var(--muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .nav-btn.active { color: var(--purple); }
+        .nav-icon { font-size: 19px; }
+
+        .tab-pane { display: none; }
+        .tab-pane.active { display: block; }
+
+        .toast {
+            position: fixed;
+            top: 95px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            background: #1e293b;
+            border: 1px solid var(--purple);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 35px 16px;
+            color: var(--muted);
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px dashed var(--border);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="top-row">
+        <div class="game-title">🤖 Симулятор Вайбкодера</div>
+        <span class="badge-rank" id="ui-rank">Новичок промптов</span>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-box">
+            <div class="stat-label">Донаты / ₽</div>
+            <div class="stat-val c-green" id="ui-money">0 ₽</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Вайб</div>
+            <div class="stat-val c-cyan" id="ui-vibe">100%</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Трафик</div>
+            <div class="stat-val c-yellow" id="ui-users">0/сек</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Релизы</div>
+            <div class="stat-val c-purple" id="ui-releases">0</div>
+        </div>
+    </div>
+</div>
+
+<div id="toast" class="toast">Уведомление</div>
+
+<div class="container">
+
+    <!-- ВКЛАДКА 1: СТУДИЯ ВАЙБКОДИНГА -->
+    <div id="tab-studio" class="tab-pane active">
+        <div class="project-card">
+            <div class="proj-header">
+                <div>
+                    <div class="proj-title" id="proj-name">Загрузка проекта...</div>
+                    <div class="proj-sub" id="proj-genre">Жанр: HTML5 Аркада</div>
+                </div>
+                <span class="tag" id="proj-reward">Награда: ~1 500 ₽</span>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-labels">
+                    <span>Готовность кода</span>
+                    <span class="c-cyan" id="ui-code-pct">0%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill fill-code" id="bar-code" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="progress-wrap">
+                <div class="progress-labels">
+                    <span>🍝 Спагетти-код и баги (риск краша)</span>
+                    <span class="c-red" id="ui-bug-pct">0%</span>
+                </div>
+                <div class="bar-bg">
+                    <div class="bar-fill fill-spaghetti" id="bar-bug" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="terminal-box" id="terminal">
+                <div class="term-line">&gt; Инициализация SamirsVibecodeGames IDE...</div>
+                <div class="term-line term-ok">&gt; Нейросеть готова. Нажми «Навайбкодить фичу»!</div>
+            </div>
+
+            <div class="action-grid">
+                <button class="btn btn-vibe" onclick="vibeCode()">
+                    <span>✨ Навайбкодить фичу (-10% вайба)</span>
+                    <span class="btn-sub">Написать промпт и залить 300 строк кода в один HTML</span>
+                </button>
+
+                <button class="btn btn-fix" onclick="fixBugs()">
+                    <span>🧹 «Почини, оно упало»</span>
+                    <span class="btn-sub">Скинуть баги (-15% вайба)</span>
+                </button>
+
+                <button class="btn btn-drink" onclick="drinkFreshBar()">
+                    <span>🥤 Выпить Фреш Бар</span>
+                    <span class="btn-sub">+60% вайба (250 ₽ или бесплатно)</span>
+                </button>
+
+                <button class="btn btn-release" id="btn-release" disabled onclick="releaseGame()">
+                    <span>🚀 Запушить на GitHub Pages!</span>
+                    <span class="btn-sub">Доведи готовность кода до 100%</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ПРОКАЧКА СТЕКА -->
+    <div id="tab-upgrades" class="tab-pane">
+        <div id="upgrades-list"></div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ПОРТФОЛИО РЕЛИЗОВ -->
+    <div id="tab-portfolio" class="tab-pane">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="font-size:16px; font-weight:800;">🌐 Опубликованные игры</div>
+            <button class="btn btn-red btn-sm" onclick="resetGame()">Сбросить сейв</button>
+        </div>
+        <div id="portfolio-list"></div>
+    </div>
+
+</div>
+
+<div class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('studio', this)">
+        <span class="nav-icon">💻</span>
+        <span>Студия</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('upgrades', this)">
+        <span class="nav-icon">⚡</span>
+        <span>Стек и ИИ</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('portfolio', this)">
+        <span class="nav-icon">🎮</span>
+        <span>Портал</span>
+    </button>
+</div>
+
+<script>
+    const PROJECT_IDEAS = [
+        { name: "Симулятор кушанья мандаринов", genre: "Новогодний кликер", basePay: 1200, passive: 15 },
+        { name: "DUEL 3D Arena (Лакашников Edition)", genre: "3D Шутер на Three.js", basePay: 2800, passive: 35 },
+        { name: "GTA VI: LEONIDA (Browser Lite)", genre: "Открытый мир 800x600", basePay: 4500, passive: 55 },
+        { name: "Симулятор Школьника 3D", genre: "Хоррор / Выживание", basePay: 3200, passive: 40 },
+        { name: "Всеобщая мобилизация игр", genre: "Пошаговая RPG с Shawarma", basePay: 5500, passive: 70 },
+        { name: "Tower Obbies 3D", genre: "Паркур-платформер", basePay: 2200, passive: 25 },
+        { name: "Порт Evolution X на тапок", genre: "Техно-симулятор", basePay: 3800, passive: 45 },
+        { name: "Biological Jump", genre: "Бесконечный раннер", basePay: 1600, passive: 20 }
+    ];
+
+    const PROMPTS_OK = [
+        "Промпт: «Сделай красиво, без багов и чтоб на телефоне не лагало» -> +прогресс!",
+        "ИИ сгенерировал 450 строк CSS-анимаций с первого раза!",
+        "Добавил тач-управление для мобилок, кнопки работают идеально.",
+        "Спросил у нейросети: «Почему не работает?» — она молча исправила.",
+        "Засунул всю физику, звук и графику в один index.html без библиотек!"
+    ];
+
+    const PROMPTS_BUG = [
+        "Нейросеть удалила половину рабочего кода и написала «Вот ваш полный файл»...",
+        "Галлюцинация ИИ: подключила несуществующую библиотеку super-3d-v9.js!",
+        "На ПК всё летает, а на телефоне экран уехал за пределы вселенной.",
+        "Кнопка «Играть» теперь случайно майнит виртуальные мандарины.",
+        "В коде образовался легендарный костыль на 200 строк `if (true)`."
+    ];
+
+    const UPGRADES_META = [
+        { key: "model", icon: "🧠", title: "Умная нейросеть", desc: "Больше прогресса за один промпт и реже галлюцинации", baseCost: 1000 },
+        { key: "prompt", icon: "✍️", title: "Мастерство промптов", desc: "Меньше спагетти-кода при генерации фич", baseCost: 1200 },
+        { key: "pc", icon: "🖥️", title: "Апгрейд ПК + SSD", desc: "Выше награда и пассивный доход с опубликованных игр", baseCost: 1500 },
+        { key: "fridge", icon: "🧊", title: "Запас Фреш Бара (Цитрус Айс)", desc: "Увеличивает максимум вайба и скорость его восстановления", baseCost: 900 }
+    ];
+
+    const RANKS = [
+        { min: 0, name: "Новичок промптов" },
+        { min: 2, name: "HTML-шаман" },
+        { min: 5, name: "Повелитель костылей" },
+        { min: 10, name: "Архитектор SamirsVibecodeGames" },
+        { min: 20, name: "Бог Вайбкодинга" }
+    ];
+
+    let state = {
+        money: 0,
+        vibe: 100,
+        maxVibe: 100,
+        releasesCount: 0,
+        projectIdx: 0,
+        codePct: 0,
+        bugPct: 0,
+        upgrades: {
+            model: 1,
+            prompt: 1,
+            pc: 1,
+            fridge: 1
+        },
+        portfolio: []
+    };
+
+    function loadGame() {
+        const saved = localStorage.getItem("samir_vibecoder_v1");
+        if (saved) {
+            try {
+                state = { ...state, ...JSON.parse(saved) };
+            } catch (e) {}
+        }
+        renderAll();
+    }
+
+    function saveGame() {
+        localStorage.setItem("samir_vibecoder_v1", JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(window._tTimer);
+        window._tTimer = setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    function logTerm(text, cls = "") {
+        const term = document.getElementById("terminal");
+        const line = document.createElement("div");
+        line.className = "term-line " + cls;
+        line.textContent = "> " + text;
+        term.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+        while (term.children.length > 12) {
+            term.removeChild(term.firstChild);
+        }
+    }
+
+    function getCurrentProject() {
+        const base = PROJECT_IDEAS[state.projectIdx % PROJECT_IDEAS.length];
+        const loopMult = 1 + Math.floor(state.projectIdx / PROJECT_IDEAS.length) * 0.5;
+        const pcMult = 1 + (state.upgrades.pc - 1) * 0.25;
+        return {
+            name: base.name + (loopMult > 1 ? ` v${loopMult.toFixed(1)}` : ""),
+            genre: base.genre,
+            reward: Math.round(base.basePay * loopMult * pcMult),
+            passive: Math.round(base.passive * loopMult * pcMult)
+        };
+    }
+
+    function vibeCode() {
+        if (state.vibe < 10) {
+            return showToast("😵 Вайб на нуле! Выпей Фреш Бар или отдохни пару секунд.");
+        }
+        if (state.codePct >= 100) {
+            return showToast("🚀 Код уже на 100%! Жми кнопку релиза!");
+        }
+
+        state.vibe = Math.max(0, state.vibe - 10);
+
+        const gain = Math.min(100 - state.codePct, 14 + state.upgrades.model * 5 + Math.floor(Math.random() * 8));
+        const bugRisk = Math.max(0.15, 0.55 - state.upgrades.prompt * 0.07);
+
+        state.codePct = Math.min(100, state.codePct + gain);
+
+        if (Math.random() < bugRisk) {
+            const addedBugs = Math.max(5, 18 - state.upgrades.prompt * 2);
+            state.bugPct = Math.min(100, state.bugPct + addedBugs);
+            const msg = PROMPTS_BUG[Math.floor(Math.random() * PROMPTS_BUG.length)];
+            logTerm(`${msg} (+${gain}% кода, +${addedBugs}% багов)`, "term-err");
+        } else {
+            const msg = PROMPTS_OK[Math.floor(Math.random() * PROMPTS_OK.length)];
+            logTerm(`${msg} (+${gain}% кода)`, "term-ok");
+        }
+
+        // Проверка на критический перегруз спагетти-кода
+        if (state.bugPct >= 100) {
+            state.bugPct = 45;
+            state.codePct = Math.max(0, state.codePct - 25);
+            logTerm("💥 КРАШ! Код развалился из-за 100% багов. Откатились на -25%!", "term-err");
+            showToast("💥 Браузер завис от багов! Откат на -25% кода.");
+        }
+
+        saveGame();
+        renderAll();
+    }
+
+    function fixBugs() {
+        if (state.bugPct <= 0) return showToast("✨ В коде и так ни одного бага!");
+        if (state.vibe < 15) return showToast("😵 Не хватает вайба на дебаг!");
+
+        state.vibe -= 15;
+        const fixed = 25 + state.upgrades.model * 6;
+        state.bugPct = Math.max(0, state.bugPct - fixed);
+        logTerm(`Скинул скриншот ошибки в чат -> ИИ вырезал ${fixed}% багов.`, "term-warn");
+        saveGame();
+        renderAll();
+    }
+
+    function drinkFreshBar() {
+        if (state.vibe >= state.maxVibe) return showToast("🥤 Вайб уже на максимуме!");
+        const cost = state.money >= 250 ? 250 : 0;
+        state.money -= cost;
+        state.vibe = Math.min(state.maxVibe, state.vibe + 60);
+        logTerm(cost > 0 ? "Глотнул холодный Фреш Бар (-250 ₽) -> Вайб восстановлен!" : "Нашёл заначку Фреш Бара в холодильнике -> +60% вайба!", "term-ok");
+        saveGame();
+        renderAll();
+    }
+
+    function releaseGame() {
+        if (state.codePct < 100) return;
+        const proj = getCurrentProject();
+
+        // Штраф за оставшиеся баги при релизе
+        const qualityMult = Math.max(0.4, 1 - (state.bugPct / 150));
+        const finalPay = Math.round(proj.reward * qualityMult);
+        const finalPassive = Math.max(5, Math.round(proj.passive * qualityMult));
+
+        state.money += finalPay;
+        state.releasesCount++;
+        state.portfolio.unshift({
+            name: proj.name,
+            genre: proj.genre,
+            bugs: state.bugPct,
+            passive: finalPassive
+        });
+
+        logTerm(`🚀 РЕЛИЗ «${proj.name}»! Собрано ${finalPay.toLocaleString()} ₽ (+${finalPassive} ₽/сек).`, "term-ok");
+        showToast(`🎉 Игра на сайте! Награда: +${finalPay.toLocaleString()} ₽`);
+
+        state.projectIdx++;
+        state.codePct = 0;
+        state.bugPct = 0;
+
+        saveGame();
+        renderAll();
+    }
+
+    function buyUpgrade(key) {
+        const meta = UPGRADES_META.find(u => u.key === key);
+        const lvl = state.upgrades[key];
+        const cost = Math.round(meta.baseCost * Math.pow(1.65, lvl - 1));
+        if (state.money < cost) return showToast(`💸 Нужно ${cost.toLocaleString()} ₽!`);
+
+        state.money -= cost;
+        state.upgrades[key]++;
+        if (key === "fridge") {
+            state.maxVibe += 20;
+            state.vibe = state.maxVibe;
+        }
+        showToast(`⬆️ Прокачано: ${meta.title} (Ур. ${state.upgrades[key]})`);
+        saveGame();
+        renderAll();
+    }
+
+    function resetGame() {
+        if (!confirm("Сбросить весь прогресс вайбкодера?")) return;
+        localStorage.removeItem("samir_vibecoder_v1");
+        location.reload();
+    }
+
+    function switchTab(id, btn) {
+        document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.getElementById("tab-" + id).classList.add("active");
+        btn.classList.add("active");
+    }
+
+    function getTotalPassive() {
+        return state.portfolio.reduce((sum, item) => sum + item.passive, 0);
+    }
+
+    function renderAll() {
+        const proj = getCurrentProject();
+        const passive = getTotalPassive();
+
+        document.getElementById("ui-money").textContent = `${Math.floor(state.money).toLocaleString()} ₽`;
+        document.getElementById("ui-vibe").textContent = `${Math.floor(state.vibe)}/${state.maxVibe}%`;
+        document.getElementById("ui-users").textContent = `+${passive} ₽/с`;
+        document.getElementById("ui-releases").textContent = state.releasesCount;
+
+        let rank = RANKS[0].name;
+        for (const r of RANKS) {
+            if (state.releasesCount >= r.min) rank = r.name;
+        }
+        document.getElementById("ui-rank").textContent = rank;
+
+        document.getElementById("proj-name").textContent = proj.name;
+        document.getElementById("proj-genre").textContent = `Жанр: ${proj.genre}`;
+        document.getElementById("proj-reward").textContent = `Награда: ~${proj.reward.toLocaleString()} ₽`;
+
+        document.getElementById("ui-code-pct").textContent = `${state.codePct}%`;
+        document.getElementById("bar-code").style.width = `${state.codePct}%`;
+
+        document.getElementById("ui-bug-pct").textContent = `${state.bugPct}%`;
+        document.getElementById("bar-bug").style.width = `${state.bugPct}%`;
+
+        document.getElementById("btn-release").disabled = state.codePct < 100;
+
+        // Апгрейды
+        document.getElementById("upgrades-list").innerHTML = UPGRADES_META.map(u => {
+            const lvl = state.upgrades[u.key];
+            const cost = Math.round(u.baseCost * Math.pow(1.65, lvl - 1));
+            return `
+            <div class="upgrade-card">
+                <div>
+                    <div class="item-title">${u.icon} ${u.title} <span class="tag">Ур. ${lvl}</span></div>
+                    <div class="item-desc">${u.desc}</div>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="buyUpgrade('${u.key}')">
+                    ${cost.toLocaleString()} ₽
+                </button>
+            </div>`;
+        }).join("");
+
+        // Портфолио
+        const pList = document.getElementById("portfolio-list");
+        pList.innerHTML = state.portfolio.length === 0
+            ? `<div class="empty-state">На портале пока пусто. Зарелизь свою первую игру в Студии!</div>`
+            : state.portfolio.map(item => `
+                <div class="upgrade-card">
+                    <div>
+                        <div class="item-title">🕹️ ${item.name}</div>
+                        <div class="item-desc">${item.genre} • Багов на релизе: <b>${item.bugs}%</b></div>
+                    </div>
+                    <span class="tag" style="color:var(--green);">+${item.passive} ₽/сек</span>
+                </div>
+            `).join("");
+    }
+
+    // Пассивный тик (доход с портала + медленное восстановление вайба)
+    setInterval(() => {
+        const passive = getTotalPassive();
+        if (passive > 0) {
+            state.money += passive;
+        }
+        if (state.vibe < state.maxVibe) {
+            state.vibe = Math.min(state.maxVibe, state.vibe + 1 + Math.floor(state.upgrades.fridge * 0.5));
+        }
+        renderAll();
+    }, 1000);
+
+    setInterval(saveGame, 5000);
+    loadGame();
+</script>
+</body>
+</html>
