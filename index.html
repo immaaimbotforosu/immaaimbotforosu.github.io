@@ -1,474 +1,984 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SamirsVibecodeGames — Браузерные 3D и 2D игры</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>SamirsVibecodeGames — Игровой портал и ретро-хаб</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#090b10',
+            surface: '#111623',
+            card: '#161c2e',
+            neonCyan: '#00f0ff',
+            neonPurple: '#9d4edd',
+            neonEmerald: '#10b981',
+          },
+        },
+      },
+    };
+  </script>
+
   <style>
-    :root {
-      --bg: #0b0f19;
-      --card: #151c2c;
-      --card-hover: #1d273d;
-      --accent: #f59e0b;
-      --accent2: #3b82f6;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --border: rgba(255, 255, 255, 0.1);
-    }
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
-    }
+    /* Базовая палитра и фоновая кибер-сетка */
     body {
-      background: radial-gradient(circle at top, #172038 0%, var(--bg) 60%);
-      color: var(--text);
+      background-color: #090b10;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(circle at 12% 10%, rgba(0, 240, 255, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 88% 18%, rgba(157, 78, 221, 0.1) 0%, transparent 45%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.06) 0%, transparent 50%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
       min-height: 100vh;
-      padding-bottom: 40px;
     }
 
-    /* Header */
-    header {
-      text-align: center;
-      padding: 28px 16px 18px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(11, 15, 25, 0.7);
-      backdrop-filter: blur(10px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .logo {
-      font-size: clamp(22px, 5vw, 34px);
-      font-weight: 900;
-      letter-spacing: 0.5px;
-      background: linear-gradient(90deg, #fbbf24, #f97316, #60a5fa);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .subtitle {
-      font-size: 13px;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-    .ny-banner {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(245, 158, 11, 0.14);
-      border: 1px solid rgba(245, 158, 11, 0.38);
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #fcd34d;
+    /* Стеклянные карточки и неоновые подсветки */
+    .glass-card {
+      background: linear-gradient(160deg, rgba(22, 28, 46, 0.88), rgba(13, 17, 29, 0.94));
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
-    /* Container & Sections */
-    .container {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 20px 16px;
-    }
-    .section-title {
-      font-size: 18px;
-      font-weight: 800;
-      margin: 10px 0 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: #fff;
+    .glass-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0, 240, 255, 0.45);
+      box-shadow: 0 16px 36px -10px rgba(0, 240, 255, 0.18), 0 0 0 1px rgba(0, 240, 255, 0.15);
     }
 
-    /* Grid */
-    .games-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 14px;
-      margin-bottom: 28px;
-    }
-    .game-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
-      position: relative;
-      overflow: hidden;
-    }
-    .game-card:hover {
-      transform: translateY(-3px);
-      background: var(--card-hover);
-      border-color: rgba(245, 158, 11, 0.45);
-    }
-    .card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .game-icon {
-      font-size: 32px;
-      line-height: 1;
-    }
-    .badge {
-      font-size: 10.5px;
-      font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      text-transform: uppercase;
-    }
-    .badge-3d { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.4); }
-    .badge-new { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.4); }
-    .badge-gta { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
-    .badge-lock { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
-
-    .game-title {
-      font-size: 17px;
-      font-weight: 800;
-      margin-bottom: 6px;
-      color: #fff;
-    }
-    .game-desc {
-      font-size: 13px;
-      color: var(--muted);
-      line-height: 1.4;
-      margin-bottom: 14px;
-      flex: 1;
-    }
-    .play-btn {
-      width: 100%;
-      padding: 11px;
-      border: none;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #f59e0b, #ea580c);
-      color: #111;
-      font-size: 14px;
-      font-weight: 800;
-      cursor: pointer;
-      transition: opacity 0.15s, transform 0.1s;
-    }
-    .play-btn:active {
-      transform: scale(0.97);
+    .hero-card-cyan {
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.24) 0%, rgba(17, 22, 35, 0.95) 65%);
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      box-shadow: 0 20px 50px -15px rgba(0, 240, 255, 0.2);
     }
 
-    /* Locked / Upcoming Card */
-    .game-card.locked {
-      border: 1px dashed rgba(245, 158, 11, 0.45);
-      background: linear-gradient(145deg, #161d2e, #1f1726);
-    }
-    .play-btn.locked-btn {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fcd34d;
-      border: 1px solid rgba(252, 211, 77, 0.35);
+    .hero-card-purple {
+      background: linear-gradient(135deg, rgba(107, 33, 168, 0.26) 0%, rgba(17, 22, 35, 0.95) 65%);
+      border: 1px solid rgba(157, 78, 221, 0.4);
+      box-shadow: 0 20px 50px -15px rgba(157, 78, 221, 0.22);
     }
 
-    /* Fullscreen Iframe Player */
-    #playerOverlay {
-      position: fixed;
-      inset: 0;
-      background: #000;
-      z-index: 100;
-      display: none;
-      flex-direction: column;
+    /* Кастомный скроллбар */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
     }
-    .player-bar {
-      height: 46px;
-      background: #111827;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 12px;
-      gap: 10px;
+    ::-webkit-scrollbar-track {
+      background: #090b10;
     }
-    .player-title {
-      font-size: 14px;
-      font-weight: 700;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+    ::-webkit-scrollbar-thumb {
+      background: #242d44;
+      border-radius: 9999px;
     }
-    .player-actions {
-      display: flex;
-      gap: 8px;
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f0ff;
     }
-    .bar-btn {
-      background: rgba(255,255,255,0.12);
-      color: #fff;
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
+
+    /* Плавное появление карточек */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
-    .bar-btn.close {
-      background: #dc2626;
-      border-color: #ef4444;
-    }
-    #gameFrame {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background: #000;
+    .animate-card {
+      animation: fadeUp 0.28s ease forwards;
     }
   </style>
 </head>
-<body>
+<body class="antialiased selection:bg-neonCyan selection:text-obsidian flex flex-col">
 
-  <header>
-    <div class="logo">🎮 SamirsVibecodeGames v3.0</div>
-    <div class="subtitle">Браузерные игры на ПК и телефон без установки</div>
-    <div class="ny-banner" id="nyCountdown">🎄 Загрузка таймера до 31 декабря...</div>
-  </header>
+  <!-- =========================================================
+       ШАПКА ПОРТАЛА (Sticky Top Navigation)
+  ========================================================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
 
-  <main class="container">
-    <!-- Будущие игры -->
-    <div class="section-title">⏳ Будущие игры</div>
-    <div class="games-grid">
-      <div class="game-card locked" id="mandarinCard">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🍊</span>
-            <span class="badge badge-lock" id="mandarinBadge">Скоро • 31 декабря</span>
-          </div>
-          <div class="game-title">Симулятор кушанья мандаринов</div>
-          <div class="game-desc" id="mandarinDesc">
-            Новогодний спецвыпуск! Чисти мандарины на скорость, уворачивайся от косточек и заряжайся праздничным вайбом. Откроется ровно 31 декабря!
+      <!-- Логотип SamirsVibecodeGames -->
+      <a href="#" class="flex items-center gap-3 group min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-neonCyan via-neonPurple to-neonEmerald p-[2px] shadow-lg shadow-cyan-500/20 shrink-0 group-hover:scale-105 transition">
+          <div class="w-full h-full bg-obsidian rounded-[14px] flex items-center justify-center">
+            <svg class="w-5 h-5 text-neonCyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="2" y="6" width="20" height="12" rx="4" />
+              <path d="M6 12h4M8 10v4" stroke-linecap="round" />
+              <circle cx="15.5" cy="11" r="1" fill="currentColor" />
+              <circle cx="18" cy="13" r="1" fill="currentColor" />
+            </svg>
           </div>
         </div>
-        <button class="play-btn locked-btn" id="mandarinBtn" onclick="tryOpenMandarin()">
-          🔒 Откроется 31 декабря
+        <div class="truncate">
+          <div class="flex items-center gap-2">
+            <span class="font-black text-base sm:text-lg tracking-tight text-white">
+              Samirs<span class="text-transparent bg-clip-text bg-gradient-to-r from-neonCyan to-neonPurple">Vibecode</span>Games
+            </span>
+          </div>
+          <p class="text-[11px] font-mono text-slate-400 hidden sm:block">immaaimbotforosu.github.io • Игровой хаб</p>
+        </div>
+      </a>
+
+      <!-- Правая часть: Переключатель режима запуска и GitHub -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <!-- Переключатель: Встроенный лаунчер / Новая вкладка -->
+        <label class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface border border-slate-800 cursor-pointer hover:border-slate-700 transition text-xs text-slate-300"
+          title="Если включено, игры будут открываться сразу в отдельной вкладке браузера">
+          <input id="open-new-tab-toggle" type="checkbox" class="w-4 h-4 accent-neonCyan rounded cursor-pointer" />
+          <span>Сразу в новой вкладке</span>
+        </label>
+
+        <!-- Счётчик игр -->
+        <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-mono font-bold text-neonEmerald">
+          <span class="w-2 h-2 rounded-full bg-neonEmerald animate-pulse"></span>
+          <span id="header-total-games">13 ИГР</span>
+        </div>
+
+        <!-- Кнопка GitHub -->
+        <a href="https://github.com/immaaimbotforosu/immaaimbotforosu.github.io" target="_blank" rel="noopener noreferrer"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface hover:bg-slate-800 border border-slate-700/80 text-xs font-semibold text-slate-200 transition active:scale-95">
+          <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+            <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+          </svg>
+          <span class="hidden sm:inline">GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       ОСНОВНОЙ КОНТЕНТ ПОРТАЛА
+  ========================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ВИДЖЕТ НОВОГОДНЕГО ОТСЧЁТА И ИВЕНТА "МАНДАРИН СИМУЛЯТОР" -->
+    <section aria-label="Новогодний таймер" class="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-rose-950/50 via-surface/95 to-emerald-950/50 border border-amber-500/30 shadow-xl relative overflow-hidden">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 font-mono text-[11px] font-extrabold uppercase">
+              🎄 Новогодний сезон 2026 → 2027
+            </span>
+            <span id="ny-event-status" class="text-xs font-semibold text-emerald-300">
+              Ивент «Мандарин Симулятор» активен до 31 декабря!
+            </span>
+          </div>
+          <h2 id="ny-timer-heading" class="text-base sm:text-lg font-black text-white">
+            Отсчёт до Нового Года (1 января 2027):
+          </h2>
+        </div>
+
+        <!-- Блоки таймера (Дни, Часы, Минуты, Секунды) + быстрый запуск -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="flex items-center gap-1.5 sm:gap-2 font-mono">
+            <div class="px-3 py-1.5 rounded-xl bg-obsidian/90 border border-slate-700/80 text-center min-w-[56px]">
+              <div id="ny-days" class="text-base sm:text-xl font-black text-neonCyan leading-none">00</div>
+              <div class="text-[9px] uppercase text-slate-400 mt-1">Дней</div>
+            </div>
+            <span class="text-slate-500 font-bold">:</span>
+            <div class="px-3 py-1.5 rounded-xl bg-obsidian/90 border border-slate-700/80 text-center min-w-[56px]">
+              <div id="ny-hours" class="text-base sm:text-xl font-black text-white leading-none">00</div>
+              <div class="text-[9px] uppercase text-slate-400 mt-1">Часов</div>
+            </div>
+            <span class="text-slate-500 font-bold">:</span>
+            <div class="px-3 py-1.5 rounded-xl bg-obsidian/90 border border-slate-700/80 text-center min-w-[56px]">
+              <div id="ny-mins" class="text-base sm:text-xl font-black text-white leading-none">00</div>
+              <div class="text-[9px] uppercase text-slate-400 mt-1">Мин</div>
+            </div>
+            <span class="text-slate-500 font-bold">:</span>
+            <div class="px-3 py-1.5 rounded-xl bg-obsidian/90 border border-amber-500/40 text-center min-w-[56px]">
+              <div id="ny-secs" class="text-base sm:text-xl font-black text-amber-300 leading-none">00</div>
+              <div class="text-[9px] uppercase text-slate-400 mt-1">Сек</div>
+            </div>
+          </div>
+
+          <button type="button" onclick="launchGame('games/mandarin-sim.html', 'Мандарин Симулятор (Ивент до 31 декабря)')"
+            class="px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-obsidian font-black text-xs shadow-lg shadow-orange-500/20 transition active:scale-95 cursor-pointer">
+            🍊 В Мандарин Симулятор
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 1: HERO / ДВА ГЛАВНЫХ РЕЛИЗА (Flagship Showcase) -->
+    <section aria-label="Главные релизы" class="space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-5 rounded-full bg-gradient-to-b from-neonCyan to-neonPurple"></span>
+          <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-300">
+            Главные релизы и новинки
+          </h2>
+        </div>
+        <span class="text-xs font-mono text-slate-500 hidden sm:inline">Запускаются прямо в браузере без установки</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- ФЛАГМАН 1: TACTICAL ARENA 3D -->
+        <article class="hero-card-cyan rounded-3xl p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between group">
+          <!-- Декоративная 3D-сетка SVG на фоне -->
+          <svg class="absolute -right-8 -bottom-8 w-52 h-52 text-neonCyan/10 pointer-events-none group-hover:scale-110 transition-transform duration-500" viewBox="0 0 200 200" fill="none">
+            <circle cx="100" cy="100" r="78" stroke="currentColor" stroke-width="2" stroke-dasharray="8 6" />
+            <circle cx="100" cy="100" r="46" stroke="currentColor" stroke-width="2" />
+            <path d="M100 10v180M10 100h180" stroke="currentColor" stroke-width="2" />
+          </svg>
+
+          <div class="space-y-3 relative z-10">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-neonCyan/20 text-neonCyan border border-neonCyan/40 font-mono text-[11px] font-extrabold tracking-wide">
+                НОВИНКА • 3D ШУТЕР
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">
+                 iOS Keyboard Fix
+              </span>
+            </div>
+
+            <h3 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              TACTICAL ARENA 3D
+            </h3>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+              Командный тактический 3D-шутер на Three.js: режимы <strong class="text-white">1v1, 2v2 и 5v5</strong>, умные ИИ-боты с обходом укрытий, <strong class="text-neonCyan">Онлайн P2P-комнаты</strong>, оффлайн-мультиплеер между вкладками, 4 вида оружия и полная поддержка клавиатуры на iPhone/iPad.
+            </p>
+          </div>
+
+          <div class="pt-5 mt-4 border-t border-cyan-500/20 flex flex-wrap items-center gap-3 relative z-10">
+            <button type="button" onclick="launchGame('games/tactical-arena.html', 'TACTICAL ARENA 3D')"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-obsidian font-black text-xs sm:text-sm shadow-lg shadow-cyan-500/25 transition active:scale-95 cursor-pointer">
+              ▶ Играть сейчас
+            </button>
+            <a href="games/tactical-arena.html" target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              На весь экран ↗
+            </a>
+          </div>
+        </article>
+
+        <!-- ФЛАГМАН 2: RETROGAMES // EMU -->
+        <article class="hero-card-purple rounded-3xl p-5 sm:p-6 relative overflow-hidden flex flex-col justify-between group">
+          <!-- Декоративный SVG геймпада на фоне -->
+          <svg class="absolute -right-6 -bottom-6 w-52 h-52 text-neonPurple/15 pointer-events-none group-hover:scale-110 transition-transform duration-500" viewBox="0 0 200 200" fill="currentColor">
+            <path d="M45 65h110a25 25 0 0125 25v25a25 25 0 01-25 25H45a25 25 0 01-25-25V90a25 25 0 0125-25zm20 20v15H50v12h15v15h12v-15h15V100H77V85H65zm75 8a8 8 0 100 16 8 8 0 000-16zm-18 16a8 8 0 100 16 8 8 0 000-16z" />
+          </svg>
+
+          <div class="space-y-3 relative z-10">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-neonPurple/25 text-purple-200 border border-neonPurple/50 font-mono text-[11px] font-extrabold tracking-wide">
+                ЭМУЛЯТОР • 6 КОНСОЛЕЙ
+              </span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-semibold">
+                CRT-фильтр + Стилус NDS
+              </span>
+            </div>
+
+            <h3 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              RETROGAMES // EMU
+            </h3>
+
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+              Универсальный браузерный комбайн ретро-приставок: <strong class="text-white">NES, SNES, Game Boy, GBC, GBA и Nintendo DS</strong>. Перетаскивайте свои ROM-файлы (<code class="text-purple-300">.nds, .gba, .nes, .sfc, .zip</code>), играйте со стилусом и сохраняйтесь в любой момент.
+            </p>
+          </div>
+
+          <div class="pt-5 mt-4 border-t border-purple-500/20 flex flex-wrap items-center gap-3 relative z-10">
+            <button type="button" onclick="launchGame('games/retrogames.html', 'RETROGAMES // EMU')"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-400 hover:to-indigo-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-purple-500/25 transition active:scale-95 cursor-pointer">
+              🕹️ Открыть эмулятор
+            </button>
+            <a href="games/retrogames.html" target="_blank" rel="noopener noreferrer"
+              class="px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              На весь экран ↗
+            </a>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 2: ПАНЕЛЬ ФИЛЬТРОВ И ЖИВОГО ПОИСКА -->
+    <section aria-label="Поиск и фильтры игр" class="glass-card rounded-2xl p-4 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Категории -->
+        <div id="category-pills" class="flex flex-wrap items-center gap-2">
+          <!-- Кнопки категорий рендерятся через JS -->
+        </div>
+
+        <!-- Строка поиска -->
+        <div class="relative w-full md:w-72 shrink-0">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8" />
+            <path d="M21 21l-4.35-4.35" stroke-linecap="round" />
+          </svg>
+          <input id="search-input" type="text" placeholder="Поиск игры по названию..."
+            class="w-full pl-10 pr-8 py-2 rounded-xl bg-obsidian/90 border border-slate-700/80 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-neonCyan transition" />
+          <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- Мобильный переключатель "Сразу в новой вкладке" -->
+      <div class="flex md:hidden items-center justify-between pt-2 border-t border-slate-800/80 text-xs text-slate-400">
+        <span>Режим запуска игр:</span>
+        <label class="flex items-center gap-2 text-slate-200 font-medium">
+          <input id="open-new-tab-toggle-mobile" type="checkbox" class="w-4 h-4 accent-neonCyan rounded" />
+          <span>Открывать в новой вкладке</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- СЕКЦИЯ 3: КАТАЛОГ ВСЕХ 11 ИГР -->
+    <section aria-label="Каталог игр">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+          <span>Библиотека игр</span>
+          <span id="visible-count-badge" class="px-2 py-0.5 rounded-lg bg-slate-800 text-neonCyan font-mono text-xs">11</span>
+        </h2>
+        <span class="text-xs text-slate-500">Все игры работают бесплатно в браузере</span>
+      </div>
+
+      <!-- Сетка карточек игр -->
+      <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Карточки рендерятся через JS -->
+      </div>
+
+      <!-- Сообщение, если поиск не дал результатов -->
+      <div id="empty-state" class="hidden glass-card rounded-3xl p-10 text-center space-y-3">
+        <div class="text-4xl">👾</div>
+        <h3 class="text-base font-bold text-white">Игры по вашему запросу не найдены</h3>
+        <p class="text-xs text-slate-400">Попробуйте изменить поисковый запрос или сбросить фильтр категорий.</p>
+        <button id="reset-filters-btn" type="button"
+          class="px-4 py-2 rounded-xl bg-neonCyan/20 hover:bg-neonCyan/30 text-neonCyan border border-neonCyan/40 text-xs font-bold transition">
+          Показать все игры
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       ВСТРОЕННЫЙ ПОЛНОЭКРАННЫЙ ЛАУНЧЕР ИГР (Iframe Modal Overlay + Плейсхолдер 404)
+  ========================================================== -->
+  <div id="game-launcher-modal" class="hidden fixed inset-0 z-50 bg-obsidian flex flex-col">
+    <!-- Тонкая верхняя панель управления лаунчера -->
+    <div class="h-12 px-3 sm:px-5 bg-surface border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="launcher-status-dot" class="w-2.5 h-2.5 rounded-full bg-neonEmerald animate-pulse shrink-0"></span>
+        <span class="text-xs font-mono text-slate-400 hidden sm:inline">ЗАПУЩЕНО:</span>
+        <h3 id="launcher-game-title" class="text-xs sm:text-sm font-extrabold text-white truncate">
+          Название игры
+        </h3>
+        <span id="launcher-url-badge" class="hidden md:inline-block px-2 py-0.5 rounded bg-obsidian border border-slate-800 font-mono text-[11px] text-slate-400">
+          games/...
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="launcher-reload-btn" type="button" title="Перезапустить игру"
+          class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 transition">
+          ↻ Рестарт
+        </button>
+        <a id="launcher-external-link" href="#" target="_blank" rel="noopener noreferrer"
+          class="px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-xs font-bold text-neonCyan transition">
+          Открыть в новой вкладке ↗
+        </a>
+        <button id="launcher-close-btn" type="button"
+          class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-extrabold text-white shadow transition active:scale-95">
+          ✕ В меню хаба
         </button>
       </div>
     </div>
 
-    <!-- Симуляторы и Экшены -->
-    <div class="section-title">🔥 Симуляторы и Экшены</div>
-    <div class="games-grid">
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🎒</span>
-            <span class="badge badge-new">NEW • 3D</span>
-          </div>
-          <div class="game-title">Симулятор Школьника 3D</div>
-          <div class="game-desc">Сиди на последней парте, кидай бумажки, прячь телефон от учителя, делай ДЗ и выйди на одну из 3 концовок по карме.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Симулятор Школьника 3D', 'games/schoolboy-sim.html')">▶️ Играть</button>
-      </div>
+    <!-- Область игры (Iframe + Плейсхолдер "Файл не найден") -->
+    <div class="flex-1 relative bg-black w-full h-full">
+      <iframe id="launcher-iframe" src="about:blank" class="w-full h-full border-0 block"
+        allow="autoplay; fullscreen; gamepad; clipboard-read; clipboard-write"></iframe>
 
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">💼</span>
-            <span class="badge badge-new">NEW</span>
+      <!-- Плейсхолдер при отсутствии файла (404 / Файл не найден) -->
+      <div id="file-not-found-placeholder" class="hidden absolute inset-0 bg-obsidian/95 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="max-w-md w-full rounded-3xl bg-surface border border-rose-500/40 p-6 sm:p-8 text-center space-y-4 shadow-2xl">
+          <div class="w-16 h-16 mx-auto rounded-2xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-3xl">
+            📂
           </div>
-          <div class="game-title">Симулятор Барыги</div>
-          <div class="game-desc">Скупай б/у приставки, телефоны и редкий лут подешевле, чини, прошивай и продавай с наценкой, не нарвавшись на скам.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Симулятор Барыги', 'games/baryga-sim.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">💻</span>
-            <span class="badge badge-new">NEW</span>
+          <div class="space-y-1.5">
+            <span class="px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 font-mono text-xs font-bold">
+              404 • ERROR
+            </span>
+            <h4 class="text-2xl font-black text-white pt-1">Файл не найден</h4>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              Файл игры <code id="missing-file-path" class="text-rose-300 bg-obsidian px-1.5 py-0.5 rounded">games/neon-runner-3d.html</code> ещё не загружен в репозиторий или недоступен.
+            </p>
           </div>
-          <div class="game-title">Симулятор Вайбкодера</div>
-          <div class="game-desc">Пиши промпты, фикси баги в HTML, заливай коммиты на GitHub Pages и прокачивай свой игровой портал до топа!</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Симулятор Вайбкодера', 'games/vibecoder-sim.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🔫</span>
-            <span class="badge badge-3d">3D PvP</span>
+          <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+            <button type="button" onclick="closeLauncher()"
+              class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-neonCyan text-obsidian font-extrabold text-xs transition hover:brightness-110">
+              ← Вернуться в каталог
+            </button>
+            <button type="button" onclick="forceLoadIframe()"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition">
+              Попробовать открыть всё равно
+            </button>
           </div>
-          <div class="game-title">DUEL 3D Arena</div>
-          <div class="game-desc">Динамичные 3D-дуэли 1 на 1: Флог-19, Сиа-дак, Авм, Лакашников, ножи и режим онлайн-схватки.</div>
         </div>
-        <button class="play-btn" onclick="openGame('DUEL 3D Arena', 'games/duel3d.html')">▶️ Играть</button>
       </div>
     </div>
-
-    <!-- Вселенная GTA 6 -->
-    <div class="section-title">🌴 Вселенная GTA 6</div>
-    <div class="games-grid">
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🎮</span>
-            <span class="badge badge-gta">GTA Edition</span>
-          </div>
-          <div class="game-title">ГТА 6 с кансосью и реальной жизней</div>
-          <div class="game-desc">Реальная жизнь в Леониде: ходи по дому, рубись в приставку, следи за потребностями и выходи в город.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('ГТА 6 с кансосью и реальной жизней', 'games/gta-rillif-cansos.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🐍</span>
-            <span class="badge badge-gta">Python Port</span>
-          </div>
-          <div class="game-title">GTA 6 Python Port</div>
-          <div class="game-desc">Официальный браузерный порт легендарной версии GTA 6, изначально написанной на Python.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('GTA 6 Python Port', 'games/gta-python.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🌆</span>
-            <span class="badge badge-gta">Open World</span>
-          </div>
-          <div class="game-title">GTA 6 Open World</div>
-          <div class="game-desc">Свободное исследование солнечной Леониды, тачки, погони от копов и открытый мир прямо в браузере.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('GTA 6 Open World', 'games/gta6-open-world.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">⚡</span>
-            <span class="badge badge-gta">Ultra Speed</span>
-          </div>
-          <div class="game-title">GTA 6 99999999999 FPS</div>
-          <div class="game-desc">Сверхбыстрая версия GTA 6 на максимальных оборотах — безумная скорость и драйв без тормозов.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('GTA 6 99999999999 FPS', 'games/gta6-fps.html')">▶️ Играть</button>
-      </div>
-    </div>
-
-    <!-- Аркады и Паркур -->
-    <div class="section-title">🏆 Аркады, Паркур и Классика</div>
-    <div class="games-grid">
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🗼</span>
-            <span class="badge badge-3d">3D Паркур</span>
-          </div>
-          <div class="game-title">Tower Obbies 3D</div>
-          <div class="game-desc">Покори 5 уникальных башен с ловушками, движущимися платформами и чекпоинтами.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Tower Obbies 3D', 'games/tower-obbies.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🧬</span>
-            <span class="badge badge-3d">Хардкор</span>
-          </div>
-          <div class="game-title">Biological Jump</div>
-          <div class="game-desc">Хардкорный ритм-платформер в стиле Geometry Dash с шипами, порталами и уровнями на реакцию.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Biological Jump', 'games/biological-jump.html')">▶️ Играть</button>
-      </div>
-
-      <div class="game-card">
-        <div>
-          <div class="card-top">
-            <span class="game-icon">🏎️</span>
-            <span class="badge badge-3d">Первый 3D проект</span>
-          </div>
-          <div class="game-title">Rush 3d</div>
-          <div class="game-desc">Исторический первый 3D-проект портала! Уклоняйся от препятствий на бешеной скорости.</div>
-        </div>
-        <button class="play-btn" onclick="openGame('Rush 3d', 'games/rush3d.html')">▶️ Играть</button>
-      </div>
-    </div>
-  </main>
-
-  <!-- Fullscreen Player -->
-  <div id="playerOverlay">
-    <div class="player-bar">
-      <div class="player-title" id="playerTitle">Игра</div>
-      <div class="player-actions">
-        <button class="bar-btn" onclick="goFullscreen()">⛶ Во весь экран</button>
-        <button class="bar-btn close" onclick="closeGame()">✖ Выйти</button>
-      </div>
-    </div>
-    <iframe id="gameFrame" src=""></iframe>
   </div>
 
+  <!-- =========================================================
+       ПОДВАЛ (Footer)
+  ========================================================== -->
+  <footer class="border-t border-slate-800/80 bg-surface/60 py-6 px-4 sm:px-6 mt-10">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-slate-200">SamirsVibecodeGames</span>
+        <span>•</span>
+        <span>Made with Vibecode</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-4">
+        <span class="font-mono text-slate-500">В каталоге: <strong id="footer-total-games" class="text-neonEmerald">13 игр</strong></span>
+        <a href="https://github.com/immaaimbotforosu/immaaimbotforosu.github.io" target="_blank" rel="noopener noreferrer"
+          class="text-neonCyan hover:underline font-semibold">
+          Репозиторий GitHub ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================
+       ДАННЫЕ ИГР И ЛОГИКА ПОРТАЛА
+  ========================================================== -->
   <script>
-    // Проверка даты открытия 31 декабря
-    function checkMandarinUnlock() {
+    /**
+     * Полный реестр всех 13 игр портала SamirsVibecodeGames
+     */
+    const GAMES_CATALOG = [
+      {
+        id: 'tactical-arena',
+        title: 'Tactical Arena 3D',
+        url: 'games/tactical-arena.html',
+        categories: ['Флагманы', 'Шутеры и 3D'],
+        badge: 'НОВИНКА • 3D',
+        badgeStyle: 'bg-cyan-500/20 text-neonCyan border-cyan-500/40',
+        gradient: 'from-cyan-600/30 via-blue-900/40 to-slate-900',
+        icon: '🎯',
+        tech: 'Three.js • P2P • iOS Fix',
+        description: 'Командный 3D-шутер с режимами 1v1, 2v2 и 5v5, умными ИИ-ботами, онлайн-комнатами и фиксом клавиатуры для iPhone/iPad.'
+      },
+      {
+        id: 'retrogames-emu',
+        title: 'RetroGames // EMU',
+        url: 'games/retrogames.html',
+        categories: ['Флагманы', 'Эмуляторы'],
+        badge: '6 КОНСОЛЕЙ',
+        badgeStyle: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
+        gradient: 'from-purple-600/30 via-indigo-900/40 to-slate-900',
+        icon: '🕹️',
+        tech: 'EmulatorJS • CRT • NDS',
+        description: 'Браузерный эмулятор NES, SNES, Game Boy, GBC, GBA и Nintendo DS с поддержкой стилуса, сохранений и ЭЛТ-фильтра.'
+      },
+      {
+        id: 'neon-runner-3d',
+        title: 'Neon Runner 3D',
+        url: 'games/neon-runner-3d.html',
+        categories: ['Шутеры и 3D', 'Раннеры и Аркады'],
+        badge: 'НОВИНКА • 3D РАННЕР',
+        badgeStyle: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/40',
+        gradient: 'from-fuchsia-600/30 via-cyan-900/40 to-slate-900',
+        icon: '⚡',
+        tech: '3D WebGL • Киберпанк',
+        checkFileExists: true,
+        description: 'Скоростной 3D-раннер по неоновой трассе с уклонением от лазерных барьеров, ускорениями и нарастающим темпом.'
+      },
+      {
+        id: 'sapsan-runner',
+        title: 'Сапсан Раннер',
+        url: 'games/sapsan-runner.html',
+        categories: ['Раннеры и Аркады'],
+        badge: 'НОВИНКА • РАННЕР',
+        badgeStyle: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        gradient: 'from-sky-600/30 via-blue-950/50 to-slate-900',
+        icon: '🚄',
+        tech: 'РЖД Вайб • Аркада',
+        checkFileExists: true,
+        description: 'Высокоскоростной раннер на поезде «Сапсан»: мчись по магистрали, перестраивайся между путями и ставь рекорды скорости.'
+      },
+      {
+        id: 'mandarin-sim',
+        title: 'Мандарин Симулятор',
+        url: 'games/mandarin-sim.html',
+        categories: ['Симуляторы', 'Новогоднее 🎄'],
+        badge: '🎄 ИВЕНТ ДО 31 ДЕКАБРЯ',
+        badgeStyle: 'bg-orange-500/25 text-orange-300 border-orange-400/50',
+        gradient: 'from-orange-500/35 via-rose-950/40 to-slate-900',
+        icon: '🍊',
+        tech: 'Ограниченный ивент',
+        isLimitedNewYear: true,
+        description: 'Новогодний лимитированный симулятор (доступен до 31 декабря!): чисти мандарины, копи праздничный вайб и открывай апгрейды.'
+      },
+      {
+        id: 'duel3d',
+        title: 'Duel 3D',
+        url: 'games/duel3d.html',
+        categories: ['Шутеры и 3D'],
+        badge: '3D АРЕНА',
+        badgeStyle: 'bg-sky-500/20 text-sky-300 border-sky-500/40',
+        gradient: 'from-sky-600/25 via-slate-800/60 to-slate-900',
+        icon: '⚔️',
+        tech: '3D WebGL • PvP',
+        description: 'Динамичные 3D-дуэли на закрытой арене: проверяй реакцию, уклоняйся от атак и побеждай соперника в ближнем и дальнем бою.'
+      },
+      {
+        id: 'gta-fps',
+        title: 'GTA: FPS',
+        url: 'games/gta-fps.html',
+        categories: ['Шутеры и 3D'],
+        badge: 'ЭКШЕН ОТ 1-ГО ЛИЦА',
+        badgeStyle: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        gradient: 'from-amber-600/25 via-orange-950/40 to-slate-900',
+        icon: '🔫',
+        tech: '3D FPS • Криминал',
+        description: 'Экшен от первого лица в криминальном мегаполисе: перестрелки на улицах города, погони и свобода действий.'
+      },
+      {
+        id: 'gta-open-world',
+        title: 'GTA: Open World',
+        url: 'games/gta-open-world.html',
+        categories: ['Шутеры и 3D'],
+        badge: 'ОТКРЫТЫЙ МИР',
+        badgeStyle: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        gradient: 'from-emerald-600/25 via-teal-950/40 to-slate-900',
+        icon: '🏎️',
+        tech: 'Sandbox • Тачки',
+        description: 'Свободный открытый мир с тачками, городскими районами и заданиями в духе классических криминальных песочниц.'
+      },
+      {
+        id: 'gta-python',
+        title: 'GTA: Python Edition',
+        url: 'games/gta-python.html',
+        categories: ['Раннеры и Аркады'],
+        badge: 'ВАЙБКОД КЛАССИКА',
+        badgeStyle: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40',
+        gradient: 'from-yellow-600/25 via-slate-800/60 to-slate-900',
+        icon: '🐍',
+        tech: 'Arcade • Retro GTA',
+        description: 'Классический криминальный экшен в фирменном вайбкод-стиле с уличными разборками и аркадной физикой.'
+      },
+      {
+        id: 'biological-jump',
+        title: 'Biological Jump',
+        url: 'games/biological-jump.html',
+        categories: ['Раннеры и Аркады'],
+        badge: 'АРКАДА',
+        badgeStyle: 'bg-lime-500/20 text-lime-300 border-lime-500/40',
+        gradient: 'from-lime-600/25 via-emerald-950/40 to-slate-900',
+        icon: '🧬',
+        tech: 'Платформер • Выживание',
+        description: 'Прыжки на выживание в секретной био-лаборатории: уклоняйся от мутагенов, ловушек и поднимайся всё выше.'
+      },
+      {
+        id: 'tower-obbies',
+        title: 'Tower Obbies',
+        url: 'games/tower-obbies.html',
+        categories: ['Раннеры и Аркады'],
+        badge: 'ОББИ ПАРКУР',
+        badgeStyle: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
+        gradient: 'from-pink-600/25 via-purple-950/40 to-slate-900',
+        icon: '🗼',
+        tech: '3D Паркур • Roblox Style',
+        description: 'Полоса препятствий и башня паркура в духе Roblox Obby: точные прыжки по платформам до самой вершины.'
+      },
+      {
+        id: 'vibecoder-sim',
+        title: 'Vibecoder Simulator',
+        url: 'games/vibecoder-sim.html',
+        categories: ['Симуляторы'],
+        badge: 'СИМУЛЯТОР',
+        badgeStyle: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
+        gradient: 'from-indigo-600/25 via-violet-950/40 to-slate-900',
+        icon: '💻',
+        tech: 'Tycoon • Промпты',
+        description: 'Симулятор вайбкодера: пиши промпты, фикси баги в проде, прокачивай скилл и релизь хитовые браузерные игры.'
+      },
+      {
+        id: 'schoolboy-sim',
+        title: 'Schoolboy Simulator',
+        url: 'games/schoolboy-sim.html',
+        categories: ['Симуляторы'],
+        badge: 'СИМУЛЯТОР',
+        badgeStyle: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+        gradient: 'from-blue-600/25 via-slate-800/60 to-slate-900',
+        icon: '🎒',
+        tech: 'Квест • Школа',
+        description: 'Симулятор школьника: уроки, весёлые перемены, школьные квесты и приключения на пути к пятёркам.'
+      }
+    ];
+
+    const CATEGORIES = [
+      'Все игры',
+      'Флагманы',
+      'Шутеры и 3D',
+      'Раннеры и Аркады',
+      'Симуляторы',
+      'Новогоднее 🎄',
+      'Эмуляторы'
+    ];
+
+    // Состояние фильтрации и настроек
+    const state = {
+      selectedCategory: 'Все игры',
+      searchQuery: '',
+      openInNewTab: false,
+      currentGameUrl: '',
+      fileAvailability: {} // Кеш проверки наличия файлов: true / false
+    };
+
+    // DOM-элементы
+    const els = {
+      categoryPills: document.getElementById('category-pills'),
+      searchInput: document.getElementById('search-input'),
+      clearSearchBtn: document.getElementById('clear-search-btn'),
+      gamesGrid: document.getElementById('games-grid'),
+      visibleCountBadge: document.getElementById('visible-count-badge'),
+      emptyState: document.getElementById('empty-state'),
+      resetFiltersBtn: document.getElementById('reset-filters-btn'),
+      newTabDesktop: document.getElementById('open-new-tab-toggle'),
+      newTabMobile: document.getElementById('open-new-tab-toggle-mobile'),
+      launcherModal: document.getElementById('game-launcher-modal'),
+      launcherStatusDot: document.getElementById('launcher-status-dot'),
+      launcherTitle: document.getElementById('launcher-game-title'),
+      launcherUrlBadge: document.getElementById('launcher-url-badge'),
+      launcherIframe: document.getElementById('launcher-iframe'),
+      launcherExternalLink: document.getElementById('launcher-external-link'),
+      launcherReloadBtn: document.getElementById('launcher-reload-btn'),
+      launcherCloseBtn: document.getElementById('launcher-close-btn'),
+      notFoundPlaceholder: document.getElementById('file-not-found-placeholder'),
+      missingFilePath: document.getElementById('missing-file-path')
+    };
+
+    /**
+     * Живой таймер: Отсчёт до Нового Года (и отчёт времени после наступления НГ) + статус ивента до 31 декабря
+     */
+    function updateNewYearCountdown() {
       const now = new Date();
       const currentYear = now.getFullYear();
-      const unlockDate = new Date(currentYear, 11, 31, 0, 0, 0); // 31 декабря (месяц 11 = декабрь)
-      const nyTarget = new Date(currentYear + 1, 0, 1, 0, 0, 0);
+      const newYearTarget = new Date(currentYear + 1, 0, 1, 0, 0, 0); // 1 января следующего года
+      const eventDeadline = new Date(currentYear, 11, 31, 23, 59, 59); // 31 декабря 23:59:59
 
-      const banner = document.getElementById('nyCountdown');
-      const diffNy = nyTarget - now;
+      const headingEl = document.getElementById('ny-timer-heading');
+      const statusEl = document.getElementById('ny-event-status');
+      const daysEl = document.getElementById('ny-days');
+      const hoursEl = document.getElementById('ny-hours');
+      const minsEl = document.getElementById('ny-mins');
+      const secsEl = document.getElementById('ny-secs');
 
-      if (diffNy > 0) {
-        const d = Math.floor(diffNy / (1000 * 60 * 60 * 24));
-        const h = Math.floor((diffNy / (1000 * 60 * 60)) % 24);
-        const m = Math.floor((diffNy / (1000 * 60)) % 60);
-        banner.textContent = `🎄 До Нового года: ${d} д. ${h} ч. ${m} мин.`;
+      let diffMs = newYearTarget.getTime() - now.getTime();
+      const isAfterNewYear = now.getMonth() === 0 && now.getDate() <= 14; // Первые 2 недели января считаем отчёт от НГ
+
+      if (isAfterNewYear) {
+        const janFirst = new Date(currentYear, 0, 1, 0, 0, 0);
+        diffMs = now.getTime() - janFirst.getTime();
+        headingEl.textContent = `Отчёт от Нового Года (прошло с 1 января ${currentYear}):`;
+        statusEl.textContent = 'Сезонный ивент «Мандарин Симулятор» завершён 31 декабря';
+        statusEl.className = 'text-xs font-semibold text-amber-300';
       } else {
-        banner.textContent = `🎆 С Новым годом! Все игры открыты!`;
+        headingEl.textContent = `Отсчёт до Нового Года (1 января ${currentYear + 1}):`;
+        if (now <= eventDeadline) {
+          const daysToDeadline = Math.max(0, Math.ceil((eventDeadline - now) / (1000 * 60 * 60 * 24)));
+          statusEl.textContent = `🍊 Мандарин Симулятор открыт до 31 декабря (осталось ~${daysToDeadline} дн.)`;
+        }
       }
 
-      if (now >= unlockDate) {
-        document.getElementById('mandarinCard').classList.remove('locked');
-        document.getElementById('mandarinBadge').textContent = 'ОТКРЫТО! 🎄';
-        document.getElementById('mandarinBadge').className = 'badge badge-new';
-        const btn = document.getElementById('mandarinBtn');
-        btn.classList.remove('locked-btn');
-        btn.textContent = '▶️ Играть в Мандарины!';
-        return true;
+      const totalSec = Math.max(0, Math.floor(diffMs / 1000));
+      const days = Math.floor(totalSec / 86400);
+      const hours = Math.floor((totalSec % 86400) / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      daysEl.textContent = String(days).padStart(2, '0');
+      hoursEl.textContent = String(hours).padStart(2, '0');
+      minsEl.textContent = String(mins).padStart(2, '0');
+      secsEl.textContent = String(secs).padStart(2, '0');
+
+      const cardTimerEl = document.getElementById('mandarin-card-timer');
+      if (cardTimerEl) {
+        cardTimerEl.textContent = isAfterNewYear
+          ? 'Ивент до 31 декабря завершён'
+          : `До конца ивента: ${days}д ${String(hours).padStart(2, '0')}ч ${String(mins).padStart(2, '0')}м`;
       }
-      return false;
     }
 
-    function tryOpenMandarin() {
-      if (checkMandarinUnlock()) {
-        openGame('Симулятор кушанья мандаринов', 'games/mandarin-sim.html');
-      } else {
-        alert('🍊 Терпение! «Симулятор кушанья мандаринов» откроется ровно 31 декабря!');
+    /**
+     * Фоновая проверка существования HTML-файлов для новых игр (например, Neon Runner 3D)
+     */
+    async function probeGameFiles() {
+      const candidates = GAMES_CATALOG.filter(g => g.checkFileExists);
+      for (const game of candidates) {
+        try {
+          const res = await fetch(game.url, { method: 'HEAD', cache: 'no-store' });
+          state.fileAvailability[game.url] = res.ok;
+        } catch (err) {
+          state.fileAvailability[game.url] = false;
+        }
       }
+      renderGamesGrid();
     }
 
-    checkMandarinUnlock();
-    setInterval(checkMandarinUnlock, 30000);
+    /**
+     * Отрисовка кнопок категорий с подсчётом количества игр
+     */
+    function renderCategoryPills() {
+      els.categoryPills.innerHTML = '';
 
-    // Плеер игр
-    function openGame(title, url) {
-      document.getElementById('playerTitle').textContent = title;
-      document.getElementById('gameFrame').src = url;
-      document.getElementById('playerOverlay').style.display = 'flex';
+      CATEGORIES.forEach((cat) => {
+        const count = cat === 'Все игры'
+          ? GAMES_CATALOG.length
+          : GAMES_CATALOG.filter(g => g.categories.includes(cat)).length;
+
+        const isActive = state.selectedCategory === cat;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isActive
+          ? 'px-3.5 py-2 rounded-xl bg-neonCyan text-obsidian font-extrabold text-xs shadow-md shadow-cyan-500/20 transition cursor-pointer'
+          : 'px-3.5 py-2 rounded-xl bg-obsidian/80 hover:bg-slate-800 border border-slate-700/80 text-slate-300 font-semibold text-xs transition cursor-pointer';
+
+        btn.textContent = `${cat} (${count})`;
+        btn.addEventListener('click', () => {
+          state.selectedCategory = cat;
+          renderCategoryPills();
+          renderGamesGrid();
+        });
+
+        els.categoryPills.appendChild(btn);
+      });
+    }
+
+    /**
+     * Отрисовка карточек каталога игр
+     */
+    function renderGamesGrid() {
+      const q = state.searchQuery.trim().toLowerCase();
+
+      const filtered = GAMES_CATALOG.filter((game) => {
+        const matchesCat = state.selectedCategory === 'Все игры' || game.categories.includes(state.selectedCategory);
+        const matchesQuery = !q ||
+          game.title.toLowerCase().includes(q) ||
+          game.description.toLowerCase().includes(q) ||
+          game.categories.some(c => c.toLowerCase().includes(q)) ||
+          game.tech.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      els.visibleCountBadge.textContent = filtered.length;
+      els.gamesGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        els.gamesGrid.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        return;
+      }
+
+      els.gamesGrid.classList.remove('hidden');
+      els.emptyState.classList.add('hidden');
+
+      filtered.forEach((game, idx) => {
+        const isMissing = game.checkFileExists && state.fileAvailability[game.url] === false;
+        const card = document.createElement('article');
+        card.style.animationDelay = `${idx * 30}ms`;
+        card.className = 'glass-card animate-card rounded-3xl overflow-hidden flex flex-col justify-between group';
+
+        const statusChip = isMissing
+          ? `<span class="text-[10px] font-mono font-bold text-rose-300 bg-rose-950/90 px-2 py-0.5 rounded-md border border-rose-500/40">Файл не найден</span>`
+          : `<span class="text-[11px] font-mono text-slate-300/80 bg-obsidian/60 px-2 py-0.5 rounded-md border border-slate-700/60">${game.categories[0]}</span>`;
+
+        const limitedBanner = game.isLimitedNewYear
+          ? `<div id="mandarin-card-timer" class="mt-2 px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-[11px] font-mono font-bold text-orange-300">До 31 декабря • Новогодний ивент</div>`
+          : '';
+
+        card.innerHTML = `
+          <div>
+            <!-- Верхний арт-баннер карточки -->
+            <div class="h-36 bg-gradient-to-br ${game.gradient} p-4 relative overflow-hidden flex flex-col justify-between border-b border-slate-800/80">
+              <div class="flex items-center justify-between gap-2 relative z-10">
+                <span class="px-2.5 py-1 rounded-lg border font-mono text-[10px] font-extrabold uppercase ${game.badgeStyle}">
+                  ${game.badge}
+                </span>
+                ${statusChip}
+              </div>
+
+              <!-- Крупная иконка игры -->
+              <div class="flex items-end justify-between relative z-10">
+                <span class="text-4xl sm:text-5xl drop-shadow-lg group-hover:scale-110 transition-transform duration-300">
+                  ${game.icon}
+                </span>
+                <span class="text-[11px] font-mono text-slate-300/90">
+                  ${game.tech}
+                </span>
+              </div>
+            </div>
+
+            <!-- Текстовое описание -->
+            <div class="p-5 space-y-2">
+              <h3 class="text-lg font-extrabold text-white group-hover:text-neonCyan transition-colors">
+                ${game.title}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                ${game.description}
+              </p>
+              ${limitedBanner}
+            </div>
+          </div>
+
+          <!-- Кнопки запуска -->
+          <div class="px-5 pb-5 pt-2 flex items-center gap-2.5">
+            <button type="button"
+              class="play-btn flex-1 py-2.5 px-4 rounded-xl ${isMissing ? 'bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-200' : 'bg-slate-800 hover:bg-neonCyan text-white hover:text-obsidian'} font-extrabold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow cursor-pointer active:scale-95">
+              <span>${isMissing ? '⚠ Файл не найден' : '▶ Играть'}</span>
+            </button>
+            <a href="${game.url}" target="_blank" rel="noopener noreferrer" title="Открыть в новой вкладке"
+              class="py-2.5 px-3.5 rounded-xl bg-obsidian hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-bold transition">
+              ↗
+            </a>
+          </div>
+        `;
+
+        card.querySelector('.play-btn').addEventListener('click', () => {
+          launchGame(game.url, game.title);
+        });
+
+        els.gamesGrid.appendChild(card);
+      });
+
+      updateNewYearCountdown();
+    }
+
+    /**
+     * Запуск игры во встроенном полноэкранном лаунчере с проверкой 404 / "Файл не найден"
+     */
+    async function launchGame(url, title) {
+      if (state.openInNewTab) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      state.currentGameUrl = url;
+      els.launcherTitle.textContent = title;
+      els.launcherUrlBadge.textContent = url;
+      els.launcherExternalLink.href = url;
+      els.missingFilePath.textContent = url;
+      els.notFoundPlaceholder.classList.add('hidden');
+      els.launcherStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-neonEmerald animate-pulse shrink-0';
+
+      els.launcherModal.classList.remove('hidden');
       document.body.style.overflow = 'hidden';
+
+      // Проверяем доступность файла перед загрузкой в iframe
+      try {
+        const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+        if (!response.ok) {
+          showFileNotFoundPlaceholder();
+          return;
+        }
+        state.fileAvailability[url] = true;
+        els.launcherIframe.src = url;
+      } catch (e) {
+        // Если fetch заблокирован (например, при локальном открытии file://), грузим iframe напрямую
+        els.launcherIframe.src = url;
+      }
     }
 
-    function closeGame() {
-      document.getElementById('gameFrame').src = '';
-      document.getElementById('playerOverlay').style.display = 'none';
-      document.body.style.overflow = 'auto';
+    function showFileNotFoundPlaceholder() {
+      els.launcherIframe.src = 'about:blank';
+      els.notFoundPlaceholder.classList.remove('hidden');
+      els.launcherStatusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0';
     }
 
-    function goFullscreen() {
-      const el = document.getElementById('playerOverlay');
-      if (el.requestFullscreen) el.requestFullscreen();
-      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    function forceLoadIframe() {
+      if (!state.currentGameUrl) return;
+      els.notFoundPlaceholder.classList.add('hidden');
+      els.launcherIframe.src = state.currentGameUrl;
     }
+
+    /**
+     * Закрытие встроенного лаунчера и возврат в меню хаба
+     */
+    function closeLauncher() {
+      els.launcherModal.classList.add('hidden');
+      els.notFoundPlaceholder.classList.add('hidden');
+      els.launcherIframe.src = 'about:blank';
+      state.currentGameUrl = '';
+      document.body.style.overflow = '';
+    }
+
+    // === ОБРАБОТЧИКИ СОБЫТИЙ ===
+
+    els.searchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      els.clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderGamesGrid();
+    });
+
+    els.clearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      els.searchInput.value = '';
+      els.clearSearchBtn.classList.add('hidden');
+      renderGamesGrid();
+    });
+
+    els.resetFiltersBtn.addEventListener('click', () => {
+      state.selectedCategory = 'Все игры';
+      state.searchQuery = '';
+      els.searchInput.value = '';
+      els.clearSearchBtn.classList.add('hidden');
+      renderCategoryPills();
+      renderGamesGrid();
+    });
+
+    function syncNewTabToggle(checked) {
+      state.openInNewTab = checked;
+      if (els.newTabDesktop) els.newTabDesktop.checked = checked;
+      if (els.newTabMobile) els.newTabMobile.checked = checked;
+    }
+
+    els.newTabDesktop.addEventListener('change', (e) => syncNewTabToggle(e.target.checked));
+    els.newTabMobile.addEventListener('change', (e) => syncNewTabToggle(e.target.checked));
+
+    els.launcherCloseBtn.addEventListener('click', closeLauncher);
+    els.launcherReloadBtn.addEventListener('click', () => {
+      if (state.currentGameUrl) {
+        launchGame(state.currentGameUrl, els.launcherTitle.textContent);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !els.launcherModal.classList.contains('hidden')) {
+        closeLauncher();
+      }
+    });
+
+    // Первичный рендер портала, запуск таймера и проверка файлов
+    renderCategoryPills();
+    renderGamesGrid();
+    updateNewYearCountdown();
+    setInterval(updateNewYearCountdown, 1000);
+    probeGameFiles();
   </script>
 </body>
 </html>
